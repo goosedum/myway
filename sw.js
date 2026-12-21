@@ -1,4 +1,4 @@
-// Спочатку мережа, щоб нова версія з'являлась одразу; копія потрібна лише без інтернету
+// Network first, so a new version shows up at once; the cached copy is only for offline use
 const C='myway';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));

@@ -1,62 +1,65 @@
 <p align="center"><img src="icons/icon.svg" width="76" alt=""></p>
 <h1 align="center">MyWay</h1>
-<p align="center">Маршрути вантажівок Європою: відстань, час, вартість рейсу й прибуток в одному вікні.</p>
-<p align="center"><a href="https://goosedum.github.io/myway/"><b>Відкрити MyWay</b></a></p>
+<p align="center">Truck routes across Europe: distance, time, trip cost and profit in one window.</p>
+<p align="center"><a href="https://goosedum.github.io/myway/"><b>Open MyWay</b></a></p>
 
-![Маршрут Київ – Берлін із трьома варіантами, часом і вартістю](docs/karta.png)
+![A Kyiv – Berlin route with its options, times and costs](docs/map.png)
 
-## Що вміє
+## What it does
 
-- **Маршрут для вантажівки.** Враховує висоту, масу, довжину й кількість осей. Зупинки можна вписати українською або поставити кліком по карті.
-- **Порівняння.** Швидкий, економний та інші варіанти поруч: кілометри, час, вартість.
-- **Платні дороги.** Показує платні ділянки, кордони й приблизну плату по країнах.
-- **Розрахунок рейсу.** Солярка, порожній пробіг, дороги, ремонт та інші витрати, прибуток з кілометра.
-- **Машини й водії.** Окремі списки, водій вибирається для машини.
-- **Журнал.** Таблиця підтверджених рейсів, яку можна сортувати за будь-якою колонкою.
-- **Ціни на дизель.** По країнах Європи, з курсом євро НБУ.
+- **Truck routing.** Takes height, length, number of axles and the total weight with cargo into account. Works for trips of any length. Type the stops or place them by clicking the map.
+- **Comparison.** Fast, economical and other options side by side: kilometres, time, cost.
+- **Tolls.** Shows toll sections, borders and the approximate charge for each country.
+- **Trip calculation.** Diesel, empty run, tolls, repairs and other costs, profit per kilometre.
+- **Trucks and drivers.** Separate lists, with a driver assigned to each truck.
+- **Journal.** A table of confirmed trips that sorts by any column.
+- **Diesel prices.** By European country, with the National Bank of Ukraine euro rate.
+- **Two languages.** Ukrainian and English, switched at the bottom of the side menu.
 
-![Журнал рейсів](docs/zhurnal.png)
+![Trip journal](docs/journal.png)
 
-<sub>Водії, машини й рейси на скріншотах вигадані.</sub>
+<sub>The drivers, trucks and trips in the screenshots are made up.</sub>
 
-## Де зберігаються дані
+## Where your data is kept
 
-Лише у вашому браузері, автоматично після кожної зміни. Сервера й реєстрації немає, у репозиторій ваші рейси не потрапляють. Якщо очистити дані сайту в браузері, вони зникнуть. Перенести їх на інший комп'ютер можна файлом у розділі «Тарифи».
+Only in your browser, saved automatically after every change. There is no server and no sign-up, and your trips never reach this repository. Clearing the site's data in the browser deletes them. To move to another computer, use the file in the Rates section.
 
-Для пошуку маршруту координати зупинок і габарити машини надсилаються відкритим сервісам, переліченим нижче.
+To find a route, the coordinates of the stops and the truck's dimensions are sent to the open services listed below.
 
-## Як встановити на Windows
+## Install on Windows
 
-Відкрийте сайт у Chrome або Edge і натисніть значок встановлення в адресному рядку. MyWay відкриватиметься в окремому вікні, як звичайна програма.
+Open the site in Chrome or Edge and click the install icon in the address bar. MyWay will then open in its own window like a regular program.
 
-## Що варто знати
+## Good to know
 
-- Плата за дороги приблизна. Ставки можна змінити в розділі «Тарифи».
-- Час не враховує відпочинок водія, затори й черги на кордоні.
-- Закриті дороги й пункти пропуску можуть показуватись як відкриті.
+- Tolls are approximate. You can change the rates in the Rates section.
+- Time does not include driver's rest, traffic or border queues.
+- Closed roads and border crossings may be shown as open.
+- Amounts are in Ukrainian hryvnia (UAH).
 
-## Для розробки
+## Development
 
-Збірка не потрібна:
+There is no build step:
 
 ```sh
 python3 -m http.server
 ```
 
-Далі відкрийте http://localhost:8000.
+Then open http://localhost:8000.
 
-| Файл | Що робить |
+| File | Purpose |
 |---|---|
-| `js/app.js` | екран, розрахунки, журнал |
-| `js/geo.js` | пошук міст, маршрути, позначки |
-| `js/map.js` | карта |
-| `js/tolls.js` | правила й ставки плати за дороги |
-| `js/fuel.js` | ціни на дизель |
-| `js/store.js` | збереження даних |
-| `scripts/prices.py` | щоденне оновлення цін і курсу |
+| `js/app.js` | screens, calculations, journal |
+| `js/geo.js` | city search, routes, markers |
+| `js/map.js` | map |
+| `js/tolls.js` | toll rules and rates |
+| `js/fuel.js` | diesel prices |
+| `js/lang.js` | language switch and English texts |
+| `js/store.js` | saving data |
+| `scripts/prices.py` | daily update of prices and the exchange rate |
 
-Сайт публікується сам після кожної зміни в `main`.
+The site is published automatically after every change to `main`.
 
-## Джерела
+## Sources
 
-Карта й дороги: [OpenStreetMap](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org), [MapLibre](https://maplibre.org). Маршрути: [Valhalla](https://github.com/valhalla/valhalla) на сервері FOSSGIS. Пошук: [GeoNames](https://www.geonames.org) (CC BY 4.0) і [Photon](https://photon.komoot.io). Дизель: [Weekly Oil Bulletin](https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en) Єврокомісії. Курс: НБУ. Шрифт: Manrope (OFL).
+Map and roads: [OpenStreetMap](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org), [MapLibre](https://maplibre.org). Routing: [Valhalla](https://github.com/valhalla/valhalla) on the FOSSGIS server. Search: [GeoNames](https://www.geonames.org) (CC BY 4.0) and [Photon](https://photon.komoot.io). Diesel: the European Commission's [Weekly Oil Bulletin](https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en). Exchange rate: National Bank of Ukraine. Font: Manrope (OFL).

@@ -1,5 +1,6 @@
 import{$,esc,fmt}from'./util.js';
-export const KINDS={toll:{n:'Платні дороги',c:'#c2185b'},border:{n:'Кордони',c:'#1d4ed8'},customs:{n:'Митниці',c:'#6d28d9'},parking:{n:'Стоянки для вантажівок',c:'#0e7490'},fuel:{n:'Заправки для вантажівок',c:'#a16207'},limit:{n:'Обмеження висоти й маси',c:'#b91c1c'}};
+import{_,lang}from'./lang.js';
+export const KINDS={toll:{n:_('Платні дороги'),c:'#c2185b'},border:{n:_('Кордони'),c:'#1d4ed8'},customs:{n:_('Митниці'),c:'#6d28d9'},parking:{n:_('Стоянки для вантажівок'),c:'#0e7490'},fuel:{n:_('Заправки для вантажівок'),c:'#a16207'},limit:{n:_('Обмеження висоти й маси'),c:'#b91c1c'}};
 const on=Object.fromEntries(Object.keys(KINDS).map(k=>[k,true]));
 let map,ready=false,ends=[],pins=[],popup,cb,last=null,lastMarks=[],lastStops=[],lines=0;
 $('layers').lastElementChild.innerHTML=Object.entries(KINDS).map(([k,v])=>`<label><input type="checkbox" id="ly-${k}" data-k="${k}" checked><i style="background:${v.c}"></i>${v.n}</label>`).join('')+'<p class="mut" id="lnote"></p>';
@@ -8,15 +9,15 @@ export const note=t=>$('lnote').textContent=t;
 const broken=t=>{const p=document.createElement('p');p.className='none';p.textContent=t;$('map').replaceChildren(p)};
 export function start(c){
   cb=c;
-  if(!window.maplibregl)return broken('Карта не завантажилась. Оновіть сторінку. Розрахунок працює і без карти.');
+  if(!window.maplibregl)return broken(_('Карта не завантажилась. Оновіть сторінку. Розрахунок працює і без карти.'));
   try{map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/positron',center:[24,50.3],zoom:4.3,attributionControl:{compact:false},dragRotate:false,pitchWithRotate:false})}
-  catch{map=null;return broken('Браузер не може показати карту: увімкніть апаратне прискорення (WebGL) у його налаштуваннях. Розрахунок працює і без карти.')}
+  catch{map=null;return broken(_('Браузер не може показати карту: увімкніть апаратне прискорення (WebGL) у його налаштуваннях. Розрахунок працює і без карти.'))}
   map.addControl(new maplibregl.NavigationControl({showCompass:false}));
   map.touchZoomRotate.disableRotation();
-  let bad=0;map.on('error',()=>{if(!ready&&++bad===1)setTimeout(()=>{if(!ready)$('hint').textContent='Карта ще не завантажилась. Перевірте інтернет і оновіть сторінку.'},4000)});
+  let bad=0;map.on('error',()=>{if(!ready&&++bad===1)setTimeout(()=>{if(!ready)$('hint').textContent=_('Карта ще не завантажилась. Перевірте інтернет і оновіть сторінку.')},4000)});
   map.on('click',e=>{if(!e.originalEvent.target.closest('button'))cb.click(e.lngLat.lat,e.lngLat.lng)});
   map.on('style.load',()=>{
-    for(const l of map.getStyle().layers)if(l.type==='symbol'&&JSON.stringify(l.layout?.['text-field']||'').includes('name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:uk'],['get','name']]);
+    for(const l of map.getStyle().layers)if(l.type==='symbol'&&JSON.stringify(l.layout?.['text-field']||'').includes('name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:'+lang],['get','name']]);
     if(map.getLayer('water'))map.setPaintProperty('water','fill-color','#c9dfe8');
     if(map.getLayer('background'))map.setPaintProperty('background','background-color','#f7f7f4');
     ready=true;if(last)draw(...last,true);
@@ -34,7 +35,7 @@ export function stops(l){
 export function marks(l){
   lastMarks=l;if(!map)return;pins.forEach(m=>m.remove());pins=[];
   for(const p of l){if(!on[p.k])continue;const b=document.createElement('button');b.type='button';b.className='pin';b.style.background=KINDS[p.k].c;b.setAttribute('aria-label',p.t);
-    pins.push(new maplibregl.Marker({element:b}).setLngLat(p.at).setPopup(new maplibregl.Popup({offset:10}).setHTML(`${esc(p.t)}<br><span class="mut">${KINDS[p.k].n}, ${fmt(p.km)} км від початку</span>`)).addTo(map))}
+    pins.push(new maplibregl.Marker({element:b}).setLngLat(p.at).setPopup(new maplibregl.Popup({offset:10}).setHTML(`${esc(p.t)}<br><span class="mut">${KINDS[p.k].n}, ${fmt(p.km)} ${_('км від початку')}</span>`)).addTo(map))}
 }
 const geo=c=>({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:c}});
 export function clear(){

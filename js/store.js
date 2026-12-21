@@ -1,6 +1,6 @@
-// Дані зберігаються самі після кожної зміни. Ключ і формат не змінювати: на них тримаються дані користувача.
+// Data is saved automatically after every change. Do not change the key or the format: the user's saved data depends on them.
 const KEY='tbl-data';
-const blank=()=>({stops:[null,null],mode:'both',truck:'',km:'',empty:'',price:'',pay:'',toll:'',extras:[]});
+const blank=()=>({stops:[null,null],mode:'both',truck:'',km:'',cargo:'',empty:'',price:'',pay:'',toll:'',extras:[]});
 export const valid=d=>!!d&&d.v===1&&Array.isArray(d.drivers)&&Array.isArray(d.trucks)&&!!d.calc&&Array.isArray(d.calc.extras);
 export function normal(d){
   d.trips??=[];d.set??={};d.set.eur??='';d.set.rates??={};
@@ -15,11 +15,11 @@ export function replace(d){for(const k in db)delete db[k];Object.assign(db,norma
 export function load(){
   try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=JSON.parse(raw);if(!valid(d))throw 0;replace(d)}catch{broken=true}
 }
-// Повертає true, якщо дані справді записано
+// Returns true if the data was really written
 export function save(){
   if(broken)return false;
   try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{return false}
 }
-// Інша вкладка змінила дані
+// Another tab changed the data
 export const onOutside=f=>addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){load();f()}});
 navigator.storage?.persist?.().catch(()=>{});

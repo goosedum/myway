@@ -1,4 +1,4 @@
-name: Сайт і ціни
+name: Site and prices
 on:
   push: {branches: [main]}
   schedule: [{cron: '40 5 * * *'}]
@@ -11,25 +11,25 @@ jobs:
     environment: {name: github-pages, url: '${{ steps.deploy.outputs.page_url }}'}
     steps:
       - uses: actions/checkout@v4
-      - name: Оновити ціни на дизель і курс євро
+      - name: Update diesel prices and the euro rate
         id: prices
         if: github.event_name != 'push'
         continue-on-error: true
         run: pip install -q openpyxl && python scripts/prices.py
-      - name: Зберегти оновлені ціни
+      - name: Commit updated prices
         if: github.event_name != 'push'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/live.json
-          git diff --cached --quiet || { git commit -m 'Оновити ціни на дизель і курс євро'; git push; }
-      - name: Зібрати файли сайту
+          git diff --cached --quiet || { git commit -m 'Update diesel prices and the euro rate'; git push; }
+      - name: Collect site files
         run: |
           mkdir _site
           cp -r index.html style.css sw.js manifest.webmanifest cities.txt js data fonts icons vendor _site/
       - uses: actions/upload-pages-artifact@v3
       - id: deploy
         uses: actions/deploy-pages@v4
-      - name: Повідомити, якщо ціни не оновились
+      - name: Report a failed price update
         if: always() && steps.prices.outcome == 'failure'
-        run: echo '::error::Ціни не оновились, на сайті залишились попередні' && exit 1
+        run: echo '::error::Prices were not updated, the site keeps the previous ones' && exit 1

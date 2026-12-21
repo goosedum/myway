@@ -1,4 +1,4 @@
-"""Оновлює data/live.json: дизель у ЄС (Weekly Oil Bulletin) і курс євро НБУ."""
+"""Updates data/live.json: EU diesel prices (Weekly Oil Bulletin) and the NBU euro rate."""
 import datetime as dt, io, json, pathlib, re, urllib.request
 import openpyxl
 F = pathlib.Path(__file__).parent.parent / 'data/live.json'
