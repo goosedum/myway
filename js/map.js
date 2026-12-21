@@ -29,7 +29,7 @@ export function start(c){
     if(!from)return;const a=from.lngLat,g=ghost;from=ghost=null;if(!g)return;
     const p=g.getLngLat();g.remove();cb.via(p.lat,p.lng,[a.lng,a.lat]);
   });
-  map.on('click',e=>{if(!e.originalEvent.target.closest('button'))cb.click(e.lngLat.lat,e.lngLat.lng)});
+  map.on('click',e=>{if(e.originalEvent.detail<2&&!e.originalEvent.target.closest('button'))cb.click(e.lngLat.lat,e.lngLat.lng)});
   map.on('style.load',()=>{
     for(const l of map.getStyle().layers)if(l.type==='symbol'&&JSON.stringify(l.layout?.['text-field']||'').includes('name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:'+lang],['get','name']]);
     if(map.getLayer('water'))map.setPaintProperty('water','fill-color','#c9dfe8');
