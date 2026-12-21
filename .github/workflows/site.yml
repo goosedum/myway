@@ -31,5 +31,5 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v4
       - name: Повідомити, якщо ціни не оновились
-        if: steps.prices.outcome == 'failure'
+        if: always() && steps.prices.outcome == 'failure'
         run: echo '::error::Ціни не оновились, на сайті залишились попередні' && exit 1
