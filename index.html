@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<title>MyWay</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <a class="logo" href="#route"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f7b5f"/><path d="M8 23V10l8 8 8-8v13" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>MyWay</a>
+  <nav id="nav" aria-label="Розділи"></nav>
+  <p id="saved" role="status"></p>
+</aside>
+<main>
+  <section id="v-route">
+    <form id="panel" class="card" autocomplete="off">
+      <div class="tabs" role="tablist"><button type="button" role="tab" id="t-way" aria-controls="p-way">Маршрут</button><button type="button" role="tab" id="t-extra" aria-controls="p-extra">Додаткові витрати<span id="extraN"></span></button></div>
+      <div class="body">
+        <div id="p-way" role="tabpanel">
+          <div class="row"><h2>Зупинки</h2><button type="button" class="link" id="swap">Змінити напрямок</button></div>
+          <div id="stops"></div>
+          <button type="button" id="addStop" class="wide">+ Проміжна зупинка</button>
+          <fieldset class="seg" id="mode"><legend class="sr">Який маршрут шукати</legend></fieldset>
+          <h2>Вантажівка</h2>
+          <label>Машина<select id="truck"></select></label>
+          <p id="truckInfo" class="mut"></p>
+          <h2>Рейс</h2>
+          <div class="g2">
+            <label>Відстань, км<input id="km" data-c inputmode="decimal"></label>
+            <label>Порожній пробіг, км<input id="empty" data-c inputmode="decimal" placeholder="0"></label>
+            <label>Солярка, грн за літр<input id="price" data-c inputmode="decimal"></label>
+            <label>Оплата за рейс, грн<input id="pay" data-c inputmode="decimal"></label>
+          </div>
+        </div>
+        <div id="p-extra" role="tabpanel" hidden>
+          <label>Платні дороги, грн<input id="toll" data-c inputmode="decimal" placeholder="0"></label>
+          <p id="tollInfo" class="mut"></p>
+          <h2>Інші витрати</h2>
+          <div id="quick"></div>
+          <div id="extras"></div>
+        </div>
+      </div>
+      <div class="foot"><p id="err" role="alert"></p><button type="button" id="fresh">Новий маршрут</button><button class="main" id="go">Розрахувати маршрут</button></div>
+    </form>
+    <div class="right">
+      <div class="card mapcard">
+        <div id="map"></div>
+        <p id="hint" class="float"></p>
+        <div id="variants" class="float"></div>
+        <details id="layers" class="float"><summary>Позначки</summary><div></div></details>
+      </div>
+      <div class="card" id="result"></div>
+      <div class="card" id="along" hidden></div>
+    </div>
+  </section>
+  <section id="v-trips" class="page" hidden><header><h1>Журнал рейсів</h1></header><div class="card" id="l-trips"></div></section>
+  <section id="v-trucks" class="page" hidden><header><h1>Машини</h1><button class="main" data-add="trucks">Додати машину</button></header><div class="card" id="l-trucks"></div></section>
+  <section id="v-drivers" class="page" hidden><header><h1>Водії</h1><button class="main" data-add="drivers">Додати водія</button></header><div class="card" id="l-drivers"></div></section>
+  <section id="v-rates" class="page" hidden><header><h1>Тарифи</h1></header><div class="card" id="l-rates"></div></section>
+</main>
+<dialog id="dlg" aria-labelledby="dlgT"><form id="form" novalidate><h2 id="dlgT"></h2><div id="fields" class="g2"></div><p id="ferr" role="alert"></p><div class="act"><button type="button" id="cancel">Скасувати</button><button class="main">Зберегти</button></div></form></dialog>
+<div id="msg" role="status" hidden><span></span><button hidden>Повернути</button></div>
+<script src="vendor/maplibre-gl.js" defer></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

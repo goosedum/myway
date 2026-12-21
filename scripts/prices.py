@@ -1,0 +1,39 @@
+"""Оновлює data/live.json: дизель у ЄС (Weekly Oil Bulletin) і курс євро НБУ."""
+import datetime as dt, io, json, pathlib, re, urllib.request
+import openpyxl
+F = pathlib.Path(__file__).parent.parent / 'data/live.json'
+PAGE = 'https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en'
+CC = dict(Austria='AT', Belgium='BE', Bulgaria='BG', Croatia='HR', Czechia='CZ', Estonia='EE', France='FR', Germany='DE', Hungary='HU', Italy='IT', Latvia='LV', Lithuania='LT', Luxembourg='LU', Netherlands='NL', Poland='PL', Romania='RO', Slovakia='SK', Slovenia='SI', Spain='ES')
+def get(u):
+    r = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (price updater)'})
+    return urllib.request.urlopen(r, timeout=60).read()
+d = json.loads(F.read_text())
+errors = []
+try:
+    j = json.loads(get('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=EUR&json'))[0]
+    assert 20 < j['rate'] < 200
+    d['eur'], d['eurDate'] = round(j['rate'], 4), j['exchangedate']
+except Exception as e: errors.append(f'NBU: {e!r}')
+try:
+    html = get(PAGE).decode('utf-8', 'replace')
+    links = [l.replace('&amp;', '&') for l in re.findall(r'href="([^"]*download[^"]*)"', html)]
+    print('\n'.join(links))
+    link = next(l for l in links if re.search(r'with.{0,4}tax', urllib.request.unquote(l), re.I) and 'hist' not in l.lower())
+    wb = openpyxl.load_workbook(io.BytesIO(get(urllib.request.urljoin(PAGE, link))), data_only=True)
+    rows = [r for r in wb.worksheets[0].iter_rows(values_only=True)]
+    for r in rows[:14]: print(r)
+    col = next(i for r in rows for i, c in enumerate(r) if isinstance(c, str) and re.search('gas ?oil|diesel', c, re.I) and re.search('auto|diesel', c, re.I))
+    out = {}
+    for r in rows:
+        n = next((c.strip() for c in r if isinstance(c, str) and c.strip() in CC), None)
+        if n:
+            v = float(str(r[col]).replace(',', '')) / 1000
+            assert .5 < v < 5, (n, v)
+            out[CC[n]] = round(v, 3)
+    assert len(out) > 15, out
+    day = next(c for r in rows[:14] for c in r if isinstance(c, dt.datetime))
+    d['diesel'], d['week'] = out, day.strftime('%d.%m.%Y')
+except Exception as e: errors.append(f'EC: {e!r}')
+F.write_text(json.dumps(d, ensure_ascii=False, indent=1) + '\n')
+print(d, errors)
+if errors: raise SystemExit('; '.join(errors))

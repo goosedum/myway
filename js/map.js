@@ -1,0 +1,54 @@
+import{$,esc,fmt}from'./util.js';
+export const KINDS={toll:{n:'Платні дороги',c:'#c2185b'},border:{n:'Кордони',c:'#1d4ed8'},customs:{n:'Митниці',c:'#6d28d9'},parking:{n:'Стоянки для вантажівок',c:'#0e7490'},fuel:{n:'Заправки для вантажівок',c:'#a16207'},limit:{n:'Обмеження висоти й маси',c:'#b91c1c'}};
+const on=Object.fromEntries(Object.keys(KINDS).map(k=>[k,true]));
+let map,ready=false,ends=[],pins=[],popup,cb,last=null,lastMarks=[],lastStops=[],lines=0;
+$('layers').lastElementChild.innerHTML=Object.entries(KINDS).map(([k,v])=>`<label><input type="checkbox" id="ly-${k}" data-k="${k}" checked><i style="background:${v.c}"></i>${v.n}</label>`).join('')+'<p class="mut" id="lnote"></p>';
+$('layers').onchange=e=>{on[e.target.dataset.k]=e.target.checked;marks(lastMarks);tolls()};
+export const note=t=>$('lnote').textContent=t;
+const broken=t=>{const p=document.createElement('p');p.className='none';p.textContent=t;$('map').replaceChildren(p)};
+export function start(c){
+  cb=c;
+  if(!window.maplibregl)return broken('Карта не завантажилась. Оновіть сторінку. Розрахунок працює і без карти.');
+  try{map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/positron',center:[24,50.3],zoom:4.3,attributionControl:{compact:false},dragRotate:false,pitchWithRotate:false})}
+  catch{map=null;return broken('Браузер не може показати карту: увімкніть апаратне прискорення (WebGL) у його налаштуваннях. Розрахунок працює і без карти.')}
+  map.addControl(new maplibregl.NavigationControl({showCompass:false}));
+  map.touchZoomRotate.disableRotation();
+  let bad=0;map.on('error',()=>{if(!ready&&++bad===1)setTimeout(()=>{if(!ready)$('hint').textContent='Карта ще не завантажилась. Перевірте інтернет і оновіть сторінку.'},4000)});
+  map.on('click',e=>{if(!e.originalEvent.target.closest('button'))cb.click(e.lngLat.lat,e.lngLat.lng)});
+  map.on('style.load',()=>{
+    for(const l of map.getStyle().layers)if(l.type==='symbol'&&JSON.stringify(l.layout?.['text-field']||'').includes('name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:uk'],['get','name']]);
+    if(map.getLayer('water'))map.setPaintProperty('water','fill-color','#c9dfe8');
+    if(map.getLayer('background'))map.setPaintProperty('background','background-color','#f7f7f4');
+    ready=true;if(last)draw(...last,true);
+  });
+  stops(lastStops);marks(lastMarks);
+}
+export const resize=()=>map?.resize();
+export function stops(l){
+  lastStops=l;if(!map)return;
+  ends.forEach(m=>m.remove());ends=[];
+  l.forEach((s,i)=>{if(!s)return;const b=document.createElement('button');b.type='button';b.className='mk'+(i?'':' a');b.textContent=String.fromCharCode(65+i);b.setAttribute('aria-label',s.label);b.title=s.label;
+    const m=new maplibregl.Marker({element:b,draggable:true}).setLngLat([s.lon,s.lat]).addTo(map);m.on('dragend',()=>{const p=m.getLngLat();cb.drag(i,p.lat,p.lng)});ends.push(m)});
+  if(!last){const k=l.filter(Boolean);if(k.length===1)map.easeTo({center:[k[0].lon,k[0].lat],zoom:Math.max(map.getZoom(),5.5)});else if(k.length>1){const b=new maplibregl.LngLatBounds();k.forEach(s=>b.extend([s.lon,s.lat]));map.fitBounds(b,{padding:90,maxZoom:9})}}
+}
+export function marks(l){
+  lastMarks=l;if(!map)return;pins.forEach(m=>m.remove());pins=[];
+  for(const p of l){if(!on[p.k])continue;const b=document.createElement('button');b.type='button';b.className='pin';b.style.background=KINDS[p.k].c;b.setAttribute('aria-label',p.t);
+    pins.push(new maplibregl.Marker({element:b}).setLngLat(p.at).setPopup(new maplibregl.Popup({offset:10}).setHTML(`${esc(p.t)}<br><span class="mut">${KINDS[p.k].n}, ${fmt(p.km)} км від початку</span>`)).addTo(map))}
+}
+const geo=c=>({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:c}});
+export function clear(){
+  last=null;popup?.remove();marks([]);if(!ready)return;
+  for(const id of['tolls',...Array.from({length:lines},(_,i)=>['r'+i,'c'+i]).flat()]){if(map.getLayer(id))map.removeLayer(id);if(map.getSource(id))map.removeSource(id)}lines=0;
+}
+function tolls(){if(ready&&map.getLayer('tolls'))map.setLayoutProperty('tolls','visibility',on.toll?'visible':'none')}
+export function draw(vs,sel,html,fit,redo){
+  const keep=lastMarks;if(!redo)clear();last=[vs,sel,html,fit];if(!redo)lastMarks=keep;if(!ready)return;
+  const add=(id,c,w,color,op=1,dash)=>{map.addSource(id,{type:'geojson',data:geo(c)});map.addLayer({id,type:'line',source:id,layout:{'line-join':'round','line-cap':dash?'butt':'round'},paint:{'line-color':color,'line-width':w,'line-opacity':op,...(dash?{'line-dasharray':dash}:{})}})};
+  lines=vs.length;
+  for(const i of[...vs.keys()].sort((a,b)=>(a===sel)-(b===sel))){add('c'+i,[vs[i].pts],i===sel?9:7,'#fff');add('r'+i,[vs[i].pts],i===sel?6:4,vs[i].color,i===sel?1:.75)}
+  const v=vs[sel];add('tolls',v.runs.map(([a,b])=>v.pts.slice(a,b+1)),3,KINDS.toll.c,1,[2,1.2]);tolls();
+  const mid=v.pts[Math.max(0,v.cum.findIndex(x=>x>=v.cum.at(-1)/2))];
+  popup=new maplibregl.Popup({closeOnClick:false,focusAfterOpen:false}).setLngLat(mid).setHTML(html).addTo(map);
+  if(fit){const b=new maplibregl.LngLatBounds();vs.forEach(x=>x.pts.forEach(p=>b.extend(p)));const h=$('map').clientHeight;map.fitBounds(b,{padding:{top:64,left:50,right:60,bottom:Math.min(h*.6,$('variants').offsetHeight+34)},duration:0})}
+}
