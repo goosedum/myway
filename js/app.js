@@ -1,8 +1,8 @@
 import{_,lang,setLang,page}from'./lang.js';
-import{$,esc,uid,num,fmt,uah,hm,land,today}from'./util.js';
+import{$,esc,uid,num,typed,fmt,hm,land,today}from'./util.js';
 import{db,load,save,replace,valid,normal,blankCalc,broken,onOutside}from'./store.js';
 import{RULES,rate}from'./tolls.js';
-import{find,nearCity,rename,routes,places,why}from'./geo.js';
+import{find,nearCity,rename,segDist,routes,places,why}from'./geo.js';
 import{FUEL,INFO,fresh}from'./fuel.js';
 import*as view from'./map.js';
 
@@ -14,9 +14,21 @@ const tare=t=>t?.tare||(t?.weight<=25?t.weight:15);
 const loaded=()=>String(db.calc.cargo).trim()!=='';
 const gross=t=>loaded()?tare(t)+(num(db.calc.cargo)||0):Math.max(FULL,tare(t));
 const car=()=>{const t=truck(db.calc.truck);return{weight:gross(t),...Object.fromEntries(Object.keys(DIM).map(k=>[k,t?.[k]||DIM[k]]))}};
+const dot=x=>lang==='en'?String(x??'').replace(',','.'):String(x??'').replace('.',',');
 const eur=()=>num(db.set.eur)||INFO.eur;
+// Money is stored in hryvnia, or as typed with a "€" at the end, so switching the currency never rounds it
+const CUR='myway-cur';let cur='uah';try{if(localStorage.getItem(CUR)==='eur')cur='eur'}catch{}
+const val=(s,rate=eur())=>{const t=String(s??'').trim();return t.endsWith('€')?num(t.slice(0,-1))*rate:num(t)};
+const unit=()=>cur==='eur'?'€':_('грн'),un=s=>cur==='eur'?s.replace(/грн|UAH/,'€'):s;
+const cash=(n,rate=eur(),d=0)=>fmt(cur==='eur'?n/rate:n,cur==='eur'?2:d),uah=(n,d)=>cash(n,eur(),d)+' '+unit();
+const put=s=>cur==='eur'&&String(s).trim()?typed(s)+'€':typed(s);
+function field(s){
+  const t=String(s??'').trim(),e=t.endsWith('€');if(!t||e===(cur==='eur'))return dot(e?t.slice(0,-1):t);
+  const n=val(t);if(Number.isNaN(n))return t.replace('€','');const x=cur==='eur'?n/eur():n;return dot(String(+x.toFixed(x<10?3:2)));
+}
+const MONEY=['price','pay','toll'];
 page();load();
-if(db.calc.price==='')db.calc.price=String(FUEL.UA.uah).replace('.',',');
+if(db.calc.price==='')db.calc.price=dot(FUEL.UA.uah);
 
 /* ---------- messages and saving ---------- */
 let msgT,undo;
@@ -59,7 +71,7 @@ function tipOn(e){
   b.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+'px';b.style.top=(r.top-h-8>8?r.top-h-8:r.bottom+8)+'px';
 }
 document.addEventListener('mouseover',tipOn);document.addEventListener('focusin',tipOn);
-document.addEventListener('scroll',()=>tipOn({target:document}),true);
+document.addEventListener('scroll',()=>tipOn({target:document.activeElement.matches('.tip:focus-visible')?document.activeElement:document}),true);
 document.addEventListener('click',e=>{if(e.target.closest('.tip'))e.preventDefault()});
 
 /* ---------- calculation ---------- */
@@ -67,7 +79,7 @@ let found=[],picked=0,job=0,busy=false,pois=[],poiState='';
 const variant=()=>found[picked];
 function tollUah(v,euro=car().euro){let s=0;for(const[cc,x]of Object.entries(v.by))s+=x.main*num(rate(cc,true,euro,db.set))+x.other*num(rate(cc,false,euro,db.set));return s*eur()}
 function compute(c,t){
-  const km=num(c.km),total=km+num(c.empty),litres=t?total*t.rate/100:NaN,fuel=litres*num(c.price),toll=num(c.toll),other=c.extras.reduce((s,e)=>s+num(e.sum),0),extra=toll+other,cost=fuel+extra,pay=num(c.pay);
+  const km=num(c.km),total=km+num(c.empty),litres=t?total*t.rate/100:NaN,fuel=litres*val(c.price),toll=val(c.toll),other=c.extras.reduce((s,e)=>s+val(e.sum),0),extra=toll+other,cost=fuel+extra,pay=val(c.pay);
   return{total,litres,fuel,toll,other,extra,cost,pay,profit:pay-cost,perKm:cost/total,paid:String(c.pay).trim()!==''};
 }
 // Cost of an option: the same trip with its own distance and tolls
@@ -75,17 +87,17 @@ const cost=v=>{const c=db.calc;return compute({...c,km:String(Math.round(v.km)),
 const COL=['#0f7b5f','#e07a00','#6d4bd1'];
 function result(){
   const c=db.calc,t=truck(c.truck),r=compute(c,t),miss=[];
-  document.querySelectorAll('#panel [inputmode]').forEach(e=>e.classList.toggle('bad',Number.isNaN(num(e.value))));
-  if(!t)miss.push(_('машину'));if(!num(c.km))miss.push(_('відстань'));if(!num(c.price))miss.push(_('ціну солярки'));
-  $('truckInfo').innerHTML=t?`${_('Розхід')} ${fmt(t.rate,1)} ${_('л на 100 км,')} ${car().axles} ${_('осей, Євро')} ${car().euro}${_('. Водій:')} ${esc(driver(t.driver)?.name||_('не вибраний'))}.<br>${loaded()?`${_('Фура')} ${fmt(tare(t),1)} ${_('т')} + ${_('вантаж')} ${fmt(num(c.cargo)||0,1)} ${_('т')} = <b>${fmt(gross(t),1)} ${_('т')}</b>.${gross(t)>FULL?` <span class="over">${_('Понад 40 т: у більшості країн для цього потрібен дозвіл.')}</span>`:''}`:_('Вагу вантажу не вписано, тому маршрут рахується для 40 т.')}`:db.trucks.length?_('Виберіть машину, щоб порахувати вартість.'):`${_('Машин ще немає.')} <a href="#trucks">${_('Додати машину')}</a>`;
+  document.querySelectorAll('#panel [inputmode]').forEach(e=>e.classList.toggle('bad',Number.isNaN(num(typed(e.value)))));
+  if(!t)miss.push(_('машину'));if(!num(c.km))miss.push(_('відстань'));if(!val(c.price))miss.push(_('ціну солярки'));
+  $('truckInfo').innerHTML=t?`${_('Розхід')} ${fmt(t.rate,1)} ${_('л на 100 км,')} ${car().axles} ${_('осей, Євро')} ${car().euro}${_('. Водій:')} ${esc(driver(t.driver)?.name||_('не вибраний'))}.<br>${Number.isNaN(num(c.cargo))?_('Вага вантажу має бути числом, не менше нуля.'):loaded()?`${_('Фура')} ${fmt(tare(t),1)} ${_('т')} + ${_('вантаж')} ${fmt(num(c.cargo)||0,1)} ${_('т')} = <b>${fmt(gross(t),1)} ${_('т')}</b>.${gross(t)>FULL?` <span class="over">${_('Понад 40 т: у більшості країн для цього потрібен дозвіл.')}</span>`:''}`:_('Вагу вантажу не вписано, тому маршрут рахується для 40 т.')}`:db.trucks.length?_('Виберіть машину, щоб порахувати вартість.'):`${_('Машин ще немає.')} <a href="#trucks">${_('Додати машину')}</a>`;
   const n=c.extras.length;$('extraN').textContent=n?` (${n})`:'';
-  const bad=[c.km,c.cargo,c.empty,c.price,c.pay,c.toll,...c.extras.map(e=>e.sum)].some(x=>Number.isNaN(num(x)));
+  const bad=[c.km,c.cargo,c.empty,c.price,c.pay,c.toll,...c.extras.map(e=>e.sum)].some(x=>Number.isNaN(val(x)));
   if(bad||miss.length){
     $('result').innerHTML=`<div><p class="mut">${_('Розрахунок рейсу')}</p><p>${bad?_('Перевірте підсвічені поля: там має бути число, не менше нуля.'):`${_('Вкажіть')} `+miss.join(', ')+'.'}</p></div>`;
     return drawVariants();
   }
-  const kv=[[_('Пробіг'),fmt(r.total)+` ${_('км')}`],[_('Солярка'),`${fmt(r.litres)} ${_('л,')} ${uah(r.fuel)}`],[_('Платні дороги'),uah(r.toll)],[_('Інші витрати'),uah(r.other)],[_('Вартість рейсу'),uah(r.cost)],[_('Вартість 1 км'),fmt(r.perKm,2)+` ${_('грн')}`]];
-  if(r.paid)kv.push([_('Прибуток з 1 км'),fmt(r.profit/r.total,2)+` ${_('грн')}`],[`${_('Оплата для прибутку 25%')} ${hint('p25')}`,uah(r.cost/.75)]);
+  const kv=[[_('Пробіг'),fmt(r.total)+` ${_('км')}`],[_('Солярка'),`${fmt(r.litres)} ${_('л,')} ${uah(r.fuel)}`],[_('Платні дороги'),uah(r.toll)],[_('Інші витрати'),uah(r.other)],[_('Вартість рейсу'),uah(r.cost)],[_('Вартість 1 км'),uah(r.perKm,2)]];
+  if(r.paid)kv.push([_('Прибуток з 1 км'),uah(r.profit/r.total,2)],[`${_('Оплата для прибутку 25%')} ${hint('p25')}`,uah(r.cost/.75)]);
   const date=$('tripDate')?.value||today();
   $('result').innerHTML=`<div><p class="mut">${!r.paid?_('Вартість рейсу'):r.profit<0?_('Збиток'):_('Прибуток')}</p><p class="big${r.paid&&r.profit<0?' loss':''}">${uah(r.paid?Math.abs(r.profit):r.cost)}</p><p class="mut">${!r.paid?_('Вкажіть оплату за рейс, щоб побачити прибуток.'):r.pay?fmt(r.profit/r.pay*100,1)+_('% від оплати, без зарплати водія.'):_('Без зарплати водія.')}</p></div><dl class="kv">${kv.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><div class="conf"><p class="mut">${_('Підтверджений рейс потрапить у журнал із цими цифрами.')}</p><label>${_('Дата рейсу')}<input id="tripDate" type="date" value="${esc(date)}"></label><button class="main" id="confirm">${_('Підтвердити рейс')}</button></div>`;
   $('confirm').onclick=confirmTrip;
@@ -93,7 +105,7 @@ function result(){
 }
 function labels(){
   if(!found.length)return[];
-  const t=!!truck(db.calc.truck)&&num(db.calc.price)>0,c=found.map(v=>t?cost(v):tollUah(v)),fast=found.reduce((m,v,i)=>v.sec<found[m].sec?i:m,0),eco=c.reduce((m,x,i)=>x<c[m]-1?i:m,fast);
+  const t=!!truck(db.calc.truck)&&val(db.calc.price)>0,c=found.map(v=>t?cost(v):tollUah(v)),fast=found.reduce((m,v,i)=>v.sec<found[m].sec?i:m,0),eco=c.reduce((m,x,i)=>x<c[m]-1?i:m,fast);
   return found.map((v,i)=>({i,c:c[i],t,fast:i===fast,eco:i===eco,n:i===fast&&i===eco?_('Швидкий і економний'):i===fast?_('Швидкий'):i===eco?_('Економний'):_('Інший варіант')}));
 }
 function drawVariants(){
@@ -101,10 +113,11 @@ function drawVariants(){
 }
 $('variants').onclick=e=>{const b=e.target.closest('[data-var]');if(b)pick(+b.dataset.var)};
 const popup=()=>{const v=variant(),l=labels()[picked];return`<b>${hm(v.sec)}</b><br>${fmt(v.km)} ${_('км')}${l.t?`<br>${_('Вартість:')} `+uah(l.c):''}`};
-function pick(i,fit=false){
-  picked=i;const v=variant();
-  Object.assign(db.calc,{km:String(Math.round(v.km)),toll:String(Math.round(tollUah(v)))});
-  $('km').value=db.calc.km;$('toll').value=db.calc.toll;keep();result();
+// `keepOwn`: leave the distance and tolls the user has corrected by hand
+function pick(i,fit=false,keepOwn=false){
+  picked=i;const v=variant(),c=db.calc;if(!keepOwn)c.own={};c.auto=true;
+  if(!c.own.km)c.km=String(Math.round(v.km));if(!c.own.toll)c.toll=String(Math.round(tollUah(v)));
+  $('km').value=dot(db.calc.km);$('toll').value=field(db.calc.toll);keep();result();
   view.draw(found.map((x,n)=>({...x,color:COL[n%3]})),picked,popup(),fit);
   pois=[];view.marks(v.marks);about();more();
 }
@@ -122,11 +135,12 @@ function about(){
   const list=v.runs.map(([a,b])=>({km:v.cum[a],k:'toll',t:`${_('Платна ділянка, близько')} ${fmt(v.cum[b]-v.cum[a])} ${_('км')}`})).filter((x,i)=>v.cum[v.runs[i][1]]-x.km>=1).concat(v.marks,pois.filter(p=>p.k==='customs'||p.k==='limit')).sort((a,b)=>a.km-b.km);
   $('along').innerHTML=`<h2>${_('Країни й платні дороги')}</h2>${risk.length?`<p class="warn">${_('Маршрут проходить через')} ${risk.map(c=>c==='BY'?_('Білорусь'):_('Росію')).join(` ${_('і')} `)}${_(". Додайте проміжну зупинку, щоб об'їхати.")}</p>`:''}${v.outskirts?`<p>${_('В одному з міст вантажівці не можна до центру, тому маршрут веде до найближчої дозволеної дороги.')}</p>`:''}${v.traced?'':`<p class="warn">${_('Частину країн і платних доріг визначити не вдалося. Розрахуйте маршрут ще раз.')}</p>`}
   <div class="scroll"><table><thead><tr><th>${_('Країна')}</th><th class="r">${_('Відстань')}</th><th class="r">${_('Платні дороги')}</th><th class="r">${_('Плата')}</th><th>${_('Як платити')}</th></tr></thead><tbody>${Object.entries(v.by).filter(([,x])=>x.km>=.5).map(([c,x])=>{const l=x.main+x.other,s=(x.main*num(rate(c,true,k,db.set))+x.other*num(rate(c,false,k,db.set)))*eur(),R=RULES[c];return`<tr><td class="nw">${esc(land(c))}</td><td class="r">${fmt(x.km)} ${_('км')}</td><td class="r">${l>=1?fmt(l)+` ${_('км')}`:'—'}</td><td class="r">${s?uah(s):'—'}</td><td>${R?esc(R.t)+(R.u?` <a href="${R.u}" target="_blank" rel="noopener">${_('Докладніше')}</a>`:''):c==='UA'?'':_('Перевірте правила для вантажівок у цій країні.')}</td></tr>`}).join('')}</tbody></table></div>
-  <p class="mut">${_('Плата за дороги приблизна: кілометри помножені на ставку для')} ${k>=5?_('Євро 5–6'):_('Євро 5–6 (для старших класів тариф вищий)')}${_(', 40 т і 5 осей. Ставки можна змінити в розділі')} <a href="#rates">${_('Тарифи')}</a>${_('. Час рахується без відпочинку водія, заторів і черг на кордоні.')}</p>
+  <p class="mut">${_('Плата за дороги приблизна: кілометри помножені на ставку для')} ${k>=5?_('Євро 5–6'):_('Євро 5–6 (для старших класів тариф вищий)')}${_(', 40 т і 5 осей. Ставки можна змінити в розділі')} <a href="#rates">${_('Тарифи')}</a>${_('. Час рахується для швидкості до 80 км/год, без відпочинку водія, заторів і черг на кордоні.')}</p>
+  <p class="mut">${_('Лінію маршруту на карті можна перетягнути мишею на іншу дорогу.')}</p>
   ${list.length?`<h2>${_('Що на маршруті')}</h2><div class="scroll"><table><tbody>${list.map(x=>`<tr><td class="nw">${fmt(x.km)} ${_('км')}</td><td>${view.KINDS[x.k].n}</td><td>${esc(x.t)}</td></tr>`).join('')}</tbody></table></div>`:''}
   <p class="mut">${_('Дані з OpenStreetMap і GeoNames. Закриті дороги й пункти пропуску можуть показуватись як відкриті.')}</p>`;
 }
-const layerNote=()=>view.note(poiState==='load'?_('Шукаємо митниці, стоянки й заправки…'):poiState==='fail'?_('Митниці, стоянки, заправки й обмеження зараз недоступні: сервіс із цими даними не відповідає.'):'');
+const layerNote=()=>view.note(poiState==='load'?_('Шукаємо митниці, стоянки й заправки…'):poiState==='fail'?_('Митниці, стоянки, заправки й обмеження не завантажились. Оновіть сторінку.'):'');
 
 /* ---------- stops ---------- */
 const stops=()=>db.calc.stops;
@@ -141,8 +155,13 @@ function drawStops(){
 let sugT,sugN=0;
 const closeSug=()=>document.querySelectorAll('.sug').forEach(u=>u.hidden=true);
 function changed(){found=[];picked=0;job++;pois=[];busy=false;$('go').disabled=false;view.clear();$('along').hidden=true;layerNote();keep();drawVariants()}
+// The stops are different now, so the distance and tolls of the old route no longer apply
+function moved(){
+  const c=db.calc;if(c.auto){c.km=c.toll='';c.auto=false;c.own={};$('km').value=$('toll').value=''}
+  changed();result();
+}
 $('stops').addEventListener('input',e=>{
-  const i=+e.target.dataset.st;texts[i]=e.target.value;stops()[i]=null;changed();view.stops(stops());
+  const i=+e.target.dataset.st;texts[i]=e.target.value;stops()[i]=null;moved();view.stops(stops());
   clearTimeout(sugT);const n=++sugN,q=e.target.value.trim();
   sugT=setTimeout(async()=>{
     const u=$('sg'+i);if(q.length<2){u.hidden=true;return}
@@ -155,12 +174,12 @@ $('stops').addEventListener('keydown',e=>{if(e.key==='Escape')closeSug()});
 $('stops').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.pick){const x=$('sg'+d.pick)._l[d.k];setStop(+d.pick,x)}
-  if(d.rm){stops().splice(+d.rm,1);texts.splice(+d.rm,1);changed();drawStops()}
+  if(d.rm){stops().splice(+d.rm,1);texts.splice(+d.rm,1);moved();drawStops()}
 });
 document.addEventListener('click',e=>{if(!e.target.closest('.stop'))closeSug()});
-function setStop(i,x){sugN++;stops()[i]={label:x.label,lat:x.lat,lon:x.lon};texts[i]=x.label;changed();drawStops()}
-$('addStop').onclick=()=>{const i=stops().length-1;stops().splice(i,0,null);texts.splice(i,0,'');changed();drawStops();$('st'+i).focus()};
-$('swap').onclick=()=>{stops().reverse();texts.reverse();changed();drawStops()};
+function setStop(i,x){sugN++;stops()[i]={label:x.label,lat:x.lat,lon:x.lon};texts[i]=x.label;moved();drawStops()}
+$('addStop').onclick=()=>{const i=stops().length-1;stops().splice(i,0,null);texts.splice(i,0,'');moved();drawStops();$('st'+i).focus()};
+$('swap').onclick=()=>{stops().reverse();texts.reverse();moved();drawStops()};
 async function onMap(lat,lon,i=stops().findIndex(s=>!s)){
   if(i<0)return;
   const again=found.length>0;setStop(i,{label:`${lat.toFixed(3)}, ${lon.toFixed(3)}`,lat,lon});
@@ -175,10 +194,11 @@ function blocked(b){
   if(b.limit)return between+{height:`${_('дорогу закриває висота машини,')} ${fmt(c.height,2)} ${_('м')}`,weight:`${_('дорогу закриває загальна вага,')} ${fmt(c.weight,1)} ${_('т')}`,length:`${_('дорогу закриває довжина машини,')} ${fmt(c.length,2)} ${_('м')}`}[b.limit]+`. ${_('Перевірте це число або додайте проміжну зупинку.')}`;
   return between+_('не знайдено дороги для вантажівки. Поставте одну з цих зупинок ближче до великої дороги.');
 }
-async function build(){
+async function build(keepOwn=false){
   const n=++job;clearTimeout(sugT);sugN++;closeSug();$('err').textContent='';
   const e=texts.findIndex((t,i)=>!stops()[i]&&!t.trim());
   if(e>=0){$('err').textContent=_('Заповніть усі зупинки.');tab('way');$('st'+e).focus();return}
+  if(Number.isNaN(num(db.calc.cargo))){$('err').textContent=_('Вага вантажу має бути числом, не менше нуля.');tab('way');$('cargo').focus();return}
   busy=true;$('go').disabled=true;$('hint').textContent=_('Шукаємо маршрут…');
   try{
     for(let i=0;i<stops().length;i++)if(!stops()[i]){
@@ -188,10 +208,13 @@ async function build(){
     }
     const f=await routes(stops(),car(),db.calc.mode);if(n!==job)return;
     const ok=f.filter(v=>!v.by.BY&&!v.by.RU);found=ok.length?ok:f;
+    if(found.length>3){const l=labels(),m=l.filter(x=>x.fast||x.eco).map(x=>x.i);found=found.filter((v,i)=>m.includes(i)||m.length<3&&m.push(i))}
     const l=labels(),fast=l.find(x=>x.fast),eco=l.find(x=>x.eco)||fast;
     if(db.calc.mode!=='both'){const k=db.calc.mode==='fast'?fast:eco;found=[found[k.i]]}
     busy=false;drawStops();
-    pick(db.calc.mode==='both'?fast.i:0,true);
+    // Rebuilding the same trip keeps the option chosen before
+    const same=keepOwn&&db.calc.auto&&!db.calc.own.km?found.findIndex(v=>Math.abs(v.km-num(db.calc.km))<1):-1;
+    pick(same>=0?same:db.calc.mode==='both'?fast.i:0,true,keepOwn);
   }catch(x){if(n===job)$('err').textContent=x.status===400?blocked(x.blame):why(x)}
   finally{if(n===job){busy=false;$('go').disabled=false;if(!found.length)drawStops();else $('hint').textContent=''}}
 }
@@ -201,17 +224,17 @@ $('fresh').onclick=()=>{
   Object.assign(db.calc,{...blankCalc(),truck:old.truck,price:old.price,mode:old.mode});texts=['',''];changed();fill();tab('way');
   say(_('Почато новий маршрут.'),()=>{db.calc=old;texts=stops().map(s=>s?.label||'');keep();fill()});
 };
-$('mode').insertAdjacentHTML('beforeend',[['fast',_('Швидкий'),_('Найшвидший')],['eco',_('Економний'),_('Найдешевший')],['both',_('Обидва'),_('Порівняти')]].map(([k,a,b])=>`<label><input type="radio" name="mode" value="${k}" id="m-${k}"><span>${a}<small>${b}</small></span></label>`).join(''));
+$('mode').insertAdjacentHTML('beforeend',[['fast',_('Швидкий'),_('Найшвидший')],['eco',_('Економний'),_('Найдешевший')],['both',_('Обидва'),_('Порівняти')]].map(([k,a,b])=>`<label><input type="radio" name="mode" value="${k}" id="m-${k}"><span title="${b}">${a}</span></label>`).join(''));
 $('mode').onchange=e=>{db.calc.mode=e.target.value;keep();if(found.length)build()};
 
 /* ---------- fields ---------- */
 function tab(n){for(const k of['way','extra']){$('t-'+k).setAttribute('aria-selected',k===n);$('p-'+k).hidden=k!==n}}
 $('t-way').onclick=()=>tab('way');$('t-extra').onclick=()=>tab('extra');
-function drawExtras(){$('extras').innerHTML=db.calc.extras.map((e,i)=>`<div class="x"><input id="xn${i}" data-x="${i}" data-k="name" aria-label="${_('Назва витрати')}" placeholder="${_('Назва')}" value="${esc(e.name)}"><input id="xs${i}" data-x="${i}" data-k="sum" aria-label="${_('Сума, грн')}" placeholder="${_('грн')}" inputmode="decimal" value="${esc(e.sum)}"><button type="button" data-xrm="${i}" aria-label="${_('Прибрати витрату')}">×</button></div>`).join('')}
+function drawExtras(){$('extras').innerHTML=db.calc.extras.map((e,i)=>`<div class="x"><input id="xn${i}" data-x="${i}" data-k="name" aria-label="${_('Назва витрати')}" placeholder="${_('Назва')}" value="${esc(e.name)}"><input id="xs${i}" data-x="${i}" data-k="sum" aria-label="${un(_('Сума, грн'))}" placeholder="${unit()}" inputmode="decimal" value="${esc(field(e.sum))}"><button type="button" data-xrm="${i}" aria-label="${_('Прибрати витрату')}">×</button></div>`).join('')}
 $('quick').innerHTML=[_('Ремонт'),_('Стоянка'),_('Віньєтка'),_('Митниця'),_('Інше')].map(n=>`<button type="button" data-xadd="${n}">+ ${n}</button>`).join('');
 $('panel').addEventListener('input',e=>{
   const el=e.target;
-  if(el.matches('[data-c]'))db.calc[el.id]=el.value;else if(el.dataset.x)db.calc.extras[el.dataset.x][el.dataset.k]=el.value;else return;
+  if(el.matches('[data-c]')){db.calc[el.id]=MONEY.includes(el.id)?put(el.value):typed(el.value);if(db.calc.auto&&(el.id==='km'||el.id==='toll'))db.calc.own[el.id]=true}else if(el.dataset.x)db.calc.extras[el.dataset.x][el.dataset.k]=el.dataset.k==='sum'?put(el.value):el.value;else return;
   keep();result();
 });
 $('p-extra').addEventListener('click',e=>{
@@ -219,12 +242,12 @@ $('p-extra').addEventListener('click',e=>{
   if(d.xadd){const o=d.xadd===_('Інше');db.calc.extras.push({name:o?'':d.xadd,sum:''});keep();drawExtras();result();$((o?'xn':'xs')+(db.calc.extras.length-1)).focus()}
   if(d.xrm){db.calc.extras.splice(+d.xrm,1);keep();drawExtras();result()}
 });
-$('cargo').onchange=()=>{if(found.length&&!Number.isNaN(num(db.calc.cargo)))build()};
-$('truck').onchange=()=>{db.calc.truck=$('truck').value;keep();result();if(found.length)build()};
+$('cargo').onchange=()=>{if(found.length&&!Number.isNaN(num(db.calc.cargo)))build(true)};
+$('truck').onchange=()=>{db.calc.truck=$('truck').value;keep();result();if(found.length)build(true)};
 function fill(){
   $('truck').innerHTML=`<option value="">${_('Виберіть машину')}</option>`+db.trucks.map(t=>`<option value="${esc(t.id)}">${esc([t.name,t.make].filter(Boolean).join(', '))}</option>`).join('');
   $('truck').value=db.calc.truck;
-  document.querySelectorAll('[data-c]').forEach(e=>e.value=db.calc[e.id]);
+  document.querySelectorAll('[data-c]').forEach(e=>e.value=MONEY.includes(e.id)?field(db.calc[e.id]):dot(db.calc[e.id]));
   $('m-'+db.calc.mode).checked=true;
   $('tollInfo').textContent=_("Сума з'являється сама після розрахунку маршруту. Її можна виправити.");
   drawStops();drawExtras();result();
@@ -239,7 +262,6 @@ function lists(){
 let editing;
 const inp=(k,n,v,x='')=>`<label${x.includes('full')?' class="full"':''}>${n}<input id="f-${k}" value="${esc(v)}"${x.includes('num')?' inputmode="decimal"':''}></label>`;
 const sel=(k,n,o,v,c='')=>`<label${c&&' class="full"'}>${n}<select id="f-${k}">${o.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
-const dot=x=>lang==='en'?String(x??''):String(x??'').replace('.',',');
 function form(kind,id){
   const T=kind==='trucks',o=(T?truck:driver)(id)||{};editing={kind,id};
   $('dlgT').textContent=(id?`${_('Редагувати')} `:`${_('Додати')} `)+(T?_('машину'):_('водія'));$('ferr').textContent='';
@@ -254,48 +276,110 @@ $('form').onsubmit=e=>{
   let o;
   if(kind==='trucks'){
     o={name:val('name'),make:val('make'),driver:val('driver'),axles:+val('axles'),euro:+val('euro')};
-    for(const[k,n,max]of[['rate',_('розхід'),150],['tare',_('вагу фури'),60],['height',_('висоту'),5],['length',_('довжину'),30]]){o[k]=num(val(k));if(!(o[k]>0))return fail(k,`${_('Вкажіть')} ${n} ${_('числом, більшим за нуль.')}`);if(o[k]>max)return fail(k,`${_('Завелике число. Найбільше значення:')} ${max}.`)}
+    for(const[k,n,max]of[['rate',_('розхід'),150],['tare',_('вагу фури'),60],['height',_('висоту'),5],['length',_('довжину'),30]]){o[k]=num(typed(val(k)));if(!(o[k]>0))return fail(k,`${_('Вкажіть')} ${n} ${_('числом, більшим за нуль.')}`);if(o[k]>max)return fail(k,`${_('Завелике число. Найбільше значення:')} ${max}.`)}
   }else o={name:val('name'),phone:val('phone'),note:val('note')};
   const old=id&&db[kind].find(x=>x.id===id);
+  const size=t=>[t.tare||tare(t),t.height,t.length,t.axles,t.euro].join(),was=old&&kind==='trucks'?size(old):'';
   if(old)Object.assign(old,o);else{o.id=uid();db[kind].push(o);if(kind==='trucks'&&!db.calc.truck)db.calc.truck=o.id}
-  $('dlg').close();keep();lists();if(found.length&&old&&old.id===db.calc.truck)changed();fill();
+  $('dlg').close();keep();lists();fill();if(found.length&&was&&old.id===db.calc.truck&&size(old)!==was)build(true);
 };
 $('cancel').onclick=()=>$('dlg').close();
 document.addEventListener('click',e=>{
   const d=e.target.closest('button')?.dataset;if(!d)return;
   if(d.add)form(d.add);if(d.edit)form(d.edit,d.id);
   if(d.del){
-    const was={trucks:structuredClone(db.trucks),drivers:structuredClone(db.drivers),t:db.calc.truck},o=db[d.del].find(x=>x.id===d.id),all=()=>{keep();lists();fill()};
+    const o=db[d.del].find(x=>x.id===d.id),at=db[d.del].indexOf(o),cur=db.calc.truck,his=db.trucks.filter(t=>t.driver===d.id),all=()=>{keep();lists();fill()};
     db[d.del]=db[d.del].filter(x=>x!==o);
     if(d.del==='drivers')db.trucks.forEach(t=>{if(t.driver===d.id)t.driver=''});else if(db.calc.truck===d.id)db.calc.truck='';
-    all();say(`${_('Видалено')}: ${o.name}.`,()=>{db.trucks=was.trucks;db.drivers=was.drivers;db.calc.truck=was.t;all()});
+    all();say(`${_('Видалено')}: ${o.name}.`,()=>{db[d.del].splice(at,0,o);if(d.del==='drivers')his.forEach(t=>t.driver=o.id);else if(cur===o.id)db.calc.truck=cur;all()});
   }
 });
 
 /* ---------- journal ---------- */
-let sk='date',sd=-1;
+let sk='date',sd=-1;const F={from:'',to:'',driver:'',truck:''}; // filter, only for this visit
 const COLS=[['date',_('Дата')],['way',_('Маршрут')],['driver',_('Водій')],['truck',_('Авто')],['km',_('Пробіг, км'),1],['litres',_('Солярка, л'),1],['fuel',_('Солярка, грн'),1],['extra',_('Додаткові витрати, грн'),1],['cost',_('Вартість, грн'),1],['pay',_('Оплата, грн'),1],['profit',_('Прибуток, грн'),1]];
+let lastTrip=0;
 function confirmTrip(){
   const c=db.calc,t=truck(c.truck),r=compute(c,t),date=$('tripDate').value;if(!date)return say(_('Вкажіть дату рейсу.'));
+  if(Date.now()-lastTrip<1000)return;lastTrip=Date.now(); // a double click must not save the trip twice
   const id=uid();
-  db.trips.push({id,date,way:texts.map(s=>s.trim()).filter(Boolean).join(' – '),driver:driver(t.driver)?.name||'',truck:[t.name,t.make].filter(Boolean).join(', '),km:r.total,litres:r.litres,fuel:r.fuel,extra:r.extra,cost:r.cost,pay:r.paid?r.pay:null,profit:r.paid?r.profit:null,calc:structuredClone(c)});
-  keep();trips();say(_('Рейс записано в журнал.'),()=>{db.trips=db.trips.filter(x=>x.id!==id);keep();trips()});
+  db.trips.push({id,date,eur:eur(),way:texts.map(s=>s.trim()).filter(Boolean).join(' – '),driver:driver(t.driver)?.name||'',truck:[t.name,t.make].filter(Boolean).join(', '),km:r.total,litres:r.litres,fuel:r.fuel,extra:r.extra,cost:r.cost,pay:r.paid?r.pay:null,profit:r.paid?r.profit:null,calc:structuredClone(c)});
+  F.from=F.to=F.driver=F.truck='';keep();trips();say(_('Рейс записано в журнал.'),()=>{db.trips=db.trips.filter(x=>x.id!==id);keep();trips()});
 }
+const EDIT=['cost','pay','profit'];
+const shown=()=>db.trips.filter(t=>(!F.from||t.date>=F.from)&&(!F.to||t.date<=F.to)&&(!F.driver||t.driver===F.driver)&&(!F.truck||t.truck===F.truck));
+const rateOf=t=>t.eur||eur(); // a trip keeps the euro rate of its own day
+const planned=(t,k)=>t.plan&&t.plan[k]!==t[k]?`${_('було')} ${t.plan[k]===null?'—':cash(t.plan[k],rateOf(t))}`:'';
+const money=(t,k)=>t[k]===null?'':cash(t[k],rateOf(t));
+const SUMS=['fuel','extra','cost','pay','profit'];
+const totals=l=>`<tr><th colspan="4">${_('Разом, рейсів:')} ${l.length}${l.length<db.trips.length?` ${_('із')} ${db.trips.length}`:''}</th>${COLS.slice(4).map(([k])=>`<th class="r">${fmt(l.reduce((s,t)=>s+(t[k]||0)/(cur==='eur'&&SUMS.includes(k)?rateOf(t):1),0),cur==='eur'&&SUMS.includes(k)?2:0)}</th>`).join('')}<th></th></tr>`;
+function filters(){
+  const names=k=>[...new Set(db.trips.map(t=>t[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'uk',{numeric:true}));
+  for(const k of['driver','truck']){const l=names(k);if(F[k]&&!l.includes(F[k]))F[k]='';$('q-'+k).innerHTML=`<option value="">${_('Усі')}</option>`+l.map(n=>`<option${n===F[k]?' selected':''}>${esc(n)}</option>`).join('')}
+  $('q-from').value=F.from;$('q-to').value=F.to;$('q-span').value=Object.keys(SPAN).find(k=>{const[a,b]=SPAN[k]();return a===F.from&&b===F.to})||'own';
+  $('q-reset').disabled=!Object.values(F).some(Boolean);$('filter').hidden=!db.trips.length;
+}
+const day=(y,m,d)=>{const x=new Date(y,m,d),p=n=>String(n).padStart(2,'0');return`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}`};
+const SPAN={all:()=>['',''],month:()=>{const n=new Date();return[day(n.getFullYear(),n.getMonth(),1),day(n.getFullYear(),n.getMonth()+1,0)]},last:()=>{const n=new Date();return[day(n.getFullYear(),n.getMonth()-1,1),day(n.getFullYear(),n.getMonth(),0)]},year:()=>{const y=new Date().getFullYear();return[day(y,0,1),day(y,11,31)]}};
+$('filter').onchange=e=>{
+  const k=e.target.id.slice(2);if(k==='span'){if(e.target.value==='own')return $('q-from').focus();[F.from,F.to]=SPAN[e.target.value]()}else F[k]=e.target.value;
+  trips();
+};
+$('q-reset').onclick=()=>{F.from=F.to=F.driver=F.truck='';trips();$('q-span').focus()};
 function trips(){
-  const l=db.trips.slice().sort((a,b)=>{const x=a[sk],y=b[sk],ex=x===null||x==='',ey=y===null||y==='';if(ex||ey)return ex-ey||b.date.localeCompare(a.date);return(typeof x==='number'?x-y:x.localeCompare(y,'uk',{numeric:true}))*sd||b.date.localeCompare(a.date)});
-  if(!l.length){$('l-trips').innerHTML=`<div class="none"><p>${_('Рейсів ще немає. Розрахуйте маршрут і натисніть «Підтвердити рейс».')}</p><a href="#route">${_('До маршруту')}</a></div>`;return}
-  const cell=(t,k,n)=>k==='date'?t.date.split('-').reverse().join('.'):n?t[k]===null?'—':fmt(t[k]):esc(t[k])||'—';
-  const what=c=>[...(num(c?.toll)?[{name:_('Платні дороги'),sum:c.toll}]:[]),...(c?.extras||[]).filter(e=>num(e.sum))].map(e=>`${e.name||_('Інше')}: ${fmt(num(e.sum))}`).join('; ');
-  $('l-trips').innerHTML=`<div class="scroll"><table class="sheet"><thead><tr>${COLS.map(([k,n,r])=>`<th${r?' class="r"':''} aria-sort="${k===sk?sd>0?'ascending':'descending':'none'}"><button data-sort="${k}">${n}${k===sk?sd>0?' ↑':' ↓':''}</button></th>`).join('')}<th></th></tr></thead><tbody>${l.map(t=>`<tr>${COLS.map(([k,,r])=>`<td class="${r?'r':k==='date'?'nw':''}">${cell(t,k,r)}${k==='extra'&&what(t.calc)?`<small>${esc(what(t.calc))}</small>`:''}</td>`).join('')}<td class="r"><button data-open="${esc(t.id)}">${_('Відкрити')}</button> <button data-tdel="${esc(t.id)}" title="${_('Видалити рейс')}" aria-label="${_('Видалити рейс')}">×</button></td></tr>`).join('')}</tbody><tfoot><tr><th colspan="4">${_('Разом, рейсів:')} ${l.length}</th>${COLS.slice(4).map(([k])=>`<th class="r">${fmt(l.reduce((s,t)=>s+(t[k]||0),0))}</th>`).join('')}<th></th></tr></tfoot></table></div>`;
+  filters();
+  const l=shown().sort((a,b)=>{const x=a[sk],y=b[sk],ex=x===null||x==='',ey=y===null||y==='';if(ex||ey)return ex-ey||b.date.localeCompare(a.date);return(typeof x==='number'?x-y:x.localeCompare(y,'uk',{numeric:true}))*sd||b.date.localeCompare(a.date)});
+  if(!l.length){$('l-trips').innerHTML=db.trips.length?`<div class="none"><p>${_('За цими умовами рейсів немає. Змініть дати, водія чи авто.')}</p></div>`:`<div class="none"><p>${_('Рейсів ще немає. Розрахуйте маршрут і натисніть «Підтвердити рейс».')}</p><a href="#route">${_('До маршруту')}</a></div>`;return}
+  const cell=(t,k,n)=>EDIT.includes(k)?`<input data-cell="${k}" data-id="${esc(t.id)}" aria-label="${un(COLS.find(c=>c[0]===k)[1])}" value="${money(t,k)}" placeholder="—"><small data-plan="${k}">${planned(t,k)}</small>`:k==='date'?t.date.split('-').reverse().join('.'):n?t[k]===null?'—':SUMS.includes(k)?money(t,k):fmt(t[k]):esc(t[k])||'—';
+  const what=(c,rate)=>[...(val(c?.toll,rate)?[{name:_('Платні дороги'),sum:c.toll}]:[]),...(c?.extras||[]).filter(e=>val(e.sum,rate))].map(e=>`${e.name||_('Інше')}: ${cash(val(e.sum,rate),rate)}`).join('; ');
+  $('l-trips').innerHTML=`<div class="scroll"><table class="sheet"><thead><tr>${COLS.map(([k,n,r])=>`<th${r?' class="r"':''} aria-sort="${k===sk?sd>0?'ascending':'descending':'none'}"><button data-sort="${k}">${un(n)}${k===sk?sd>0?' ↑':' ↓':''}</button></th>`).join('')}<th></th></tr></thead><tbody>${l.map(t=>`<tr data-row="${esc(t.id)}">${COLS.map(([k,,r])=>`<td class="${r?'r':k==='date'?'nw':''}">${cell(t,k,r)}${k==='extra'&&what(t.calc,rateOf(t))?`<small>${esc(what(t.calc,rateOf(t)))}</small>`:''}</td>`).join('')}<td class="r"><button data-open="${esc(t.id)}">${_('Відкрити')}</button> <button data-tdel="${esc(t.id)}" title="${_('Видалити рейс')}" aria-label="${_('Видалити рейс')}">×</button></td></tr>`).join('')}</tbody><tfoot>${totals(l)}</tfoot></table></div>`;
 }
+/* Actual figures after the trip. Always profit = payment - cost:
+   a new cost or payment changes the profit, a new profit changes the cost. */
+function redraw(t){ // in place, so that the cursor and a click on a button are not lost
+  const row=document.querySelector(`[data-row="${CSS.escape(t.id)}"]`);if(!row)return;
+  for(const k of EDIT){row.querySelector(`[data-cell=${k}]`).value=money(t,k);row.querySelector(`[data-plan=${k}]`).textContent=planned(t,k)}
+  $('l-trips').querySelector('tfoot').innerHTML=totals(shown());
+}
+$('l-trips').addEventListener('focusin',e=>{if(e.target.dataset.cell)e.target.select()});
+$('l-trips').addEventListener('keydown',e=>{
+  const k=e.target.dataset.cell;if(!k)return;
+  if(e.key==='Enter')e.target.blur();
+  if(e.key==='Escape'){e.target.value=money(db.trips.find(x=>x.id===e.target.dataset.id),k);e.target.blur()}
+});
+$('l-trips').addEventListener('change',e=>{
+  const{cell:k,id}=e.target.dataset;if(!k)return;
+  const t=db.trips.find(x=>x.id===id),raw=typed(e.target.value.trim()).replace(/[−–]/,'-'),minus=k==='profit'&&raw.startsWith('-'),n=num(minus?raw.slice(1):raw)*(minus?-1:1)*(cur==='eur'?rateOf(t):1);
+  const no=m=>{redraw(t);say(m)};
+  if(raw===''&&k!=='pay')return no(_('Впишіть число.'));
+  if(Number.isNaN(n))return no(_('Тут має бути число. Нічого не змінено.'));
+  if(typed(money(t,k)).replace(/\s/g,'')===raw.replace(/\s/g,''))return redraw(t);
+  const old={cost:t.cost,pay:t.pay,profit:t.profit,plan:t.plan},v={cost:t.cost,pay:t.pay,profit:t.profit};
+  if(k==='pay'&&raw==='')v.pay=v.profit=null;
+  else{
+    v[k]=n;
+    if(k==='profit'){if(v.pay===null)v.pay=v.cost+n;else v.cost=v.pay-n}
+    else v.profit=v.pay===null?null:v.pay-v.cost;
+  }
+  if(v.cost<0)return no(_('Прибуток не може бути більшим за оплату. Спочатку виправте оплату.'));
+  Object.assign(t,v);t.plan??={cost:old.cost,pay:old.pay,profit:old.profit};
+  if(EDIT.every(x=>t.plan[x]===t[x]))delete t.plan;
+  keep();redraw(t);
+  say(k==='cost'?_('Вартість змінено, прибуток перераховано.'):k==='pay'?_('Оплату змінено, прибуток перераховано.'):old.pay===null?_('Прибуток записано, оплату пораховано.'):_('Прибуток змінено, вартість перераховано.'),()=>{Object.assign(t,old);if(!old.plan)delete t.plan;keep();redraw(t)});
+});
+let doomed;
+$('ask').addEventListener('close',()=>{
+  const t=doomed;doomed=null;if($('ask').returnValue!=='yes'||!t)return;
+  const at=db.trips.indexOf(t);db.trips.splice(at,1);keep();trips();say(_('Рейс видалено.'),()=>{db.trips.splice(at,0,t);keep();trips()});
+});
 $('l-trips').onclick=e=>{
   const d=e.target.closest('button')?.dataset;if(!d)return;
   if(d.sort){if(sk===d.sort)sd=-sd;else{sk=d.sort;sd=['way','driver','truck'].includes(sk)?1:-1}trips();document.querySelector(`[data-sort=${sk}]`).focus();return}
   const t=db.trips.find(x=>x.id===(d.open||d.tdel));if(!t)return;
   if(d.open){
-    const old=structuredClone(db.calc),put=c=>{db.calc=c;normal(db);if(!truck(c.truck))db.calc.truck='';texts=stops().map(s=>s?.label||'');if(!stops()[0]&&c.from){texts[0]=c.from;texts[texts.length-1]=c.to||''}changed();fill()};
-    put(structuredClone(t.calc));$('tripDate')&&($('tripDate').value=t.date);location.hash='route';tab('way');say(_('Рейс відкрито в розрахунку.'),()=>put(old));
-  }else{const was=db.trips;db.trips=was.filter(x=>x!==t);keep();trips();say(_('Рейс видалено.'),()=>{db.trips=was;keep();trips()})}
+    const old=structuredClone(db.calc),open=c=>{db.calc=c;normal(db);if(!truck(c.truck))db.calc.truck='';texts=stops().map(s=>s?.label||'');if(!stops()[0]&&c.from){texts[0]=c.from;texts[texts.length-1]=c.to||''}changed();fill();rename(stops()).then(ok=>{if(ok){texts=stops().map((s,i)=>s?.label||texts[i]);keep();drawStops()}})};
+    open(structuredClone(t.calc));$('tripDate')&&($('tripDate').value=t.date);location.hash='route';tab('way');say(_('Рейс відкрито в розрахунку.'),()=>open(old));
+  }else{doomed=t;$('ask').returnValue='';$('askWhat').textContent=`${t.date.split('-').reverse().join('.')}, ${t.way}`;$('ask').showModal()}
 };
 
 /* ---------- rates ---------- */
@@ -309,14 +393,14 @@ function rates(){
   <div class="set"><h2>${_('Перенести дані')}</h2><p class="mut">${_("Усе зберігається саме в цьому браузері. Файл потрібен лише для переходу на інший комп'ютер або зі старої версії.")}</p><p><button id="out">${_('Завантажити файл')}</button> <button id="in">${_('Відкрити файл')}</button><input id="file" type="file" accept=".json" hidden></p></div>`;
 }
 $('l-rates').addEventListener('input',e=>{
-  const x=e.target;if(x.id==='eur')db.set.eur=x.value;else if(x.dataset.rate)x.value.trim()?db.set.rates[x.dataset.rate]=x.value:delete db.set.rates[x.dataset.rate];else return;
+  const x=e.target;if(x.id==='eur')db.set.eur=typed(x.value);else if(x.dataset.rate)x.value.trim()?db.set.rates[x.dataset.rate]=typed(x.value):delete db.set.rates[x.dataset.rate];else return;
   x.classList.toggle('bad',Number.isNaN(num(x.value)));keep();
-  if(found.length){db.calc.toll=String(Math.round(tollUah(variant())||0));about()}fill();
+  if(found.length&&!db.calc.own.toll){db.calc.toll=String(Math.round(tollUah(variant())||0));}if(found.length)about();units();fill();
 });
 $('l-rates').addEventListener('change',e=>{if(e.target.id==='eur')rates()});
 $('l-rates').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.fuel){const f=FUEL[b.dataset.fuel];db.calc.price=dot((f.uah||f.eur*eur()).toFixed(2));keep();fill();say(`${_('Ціна солярки:')} ${db.calc.price} ${_('грн за літр (')}${land(b.dataset.fuel)}).`)}
+  if(b.dataset.fuel){const f=FUEL[b.dataset.fuel];const p=f.uah||f.eur*eur();db.calc.price=cur==='eur'?(f.eur||p/eur()).toFixed(3)+'€':p.toFixed(2);keep();fill();say(`${_('Ціна солярки:')} ${field(db.calc.price)} ${un(_('грн за літр ('))}${land(b.dataset.fuel)}).`)}
   if(b.id==='out'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download=`myway-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
   if(b.id==='in')$('file').click();
 });
@@ -328,12 +412,25 @@ $('l-rates').addEventListener('change',async e=>{
   put(d);say(_('Дані перенесено.'),()=>put(old));
 });
 
-function all(){lists();trips();rates();fill()}
-view.start({click:onMap,drag:(i,lat,lon)=>onMap(lat,lon,i)});
+function units(){
+  document.querySelectorAll('[data-m]').forEach(e=>e.firstChild.data=un(_(e.dataset.m))+' ');
+  $('rate').textContent=`1 € = ${dot(eur().toFixed(2))} ${_('грн')}`;
+  $('cur').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.value===cur));
+}
+$('cur').onclick=e=>{const b=e.target.closest('button');if(!b||b.value===cur)return;cur=b.value;try{localStorage.setItem(CUR,cur)}catch{}all();if(found.length){about();view.say(popup())}};
+function all(){units();lists();trips();rates();fill()}
+// The route line was dragged from the point `at`: add a stop between the right neighbours
+function via(lat,lon,at){
+  const v=variant();if(!v||stops().length>9||!stops().every(Boolean))return say(_('Більше зупинок додати не можна.'));
+  const near=(p,a=1)=>{let m=1e9,k=a;for(let i=a;i<v.pts.length;i++){const d=segDist(p,v.pts[i-1],v.pts[i]);if(d<m-.001){m=d;k=i}}return k};
+  const x=near(at);let i=1,k=1;for(;i<stops().length-1;i++){k=near([stops()[i].lon,stops()[i].lat],k);if(k>x)break}
+  stops().splice(i,0,null);texts.splice(i,0,'');onMap(lat,lon,i);
+}
+view.start({via,click:onMap,drag:(i,lat,lon)=>onMap(lat,lon,i)});
 all();tab('way');show();
 if(broken)keep();else $('saved').textContent=_('Усе зберігається саме');
-fresh().then(ok=>{if(ok){rates();result();if(found.length)about()}});
+fresh().then(ok=>{for(const t of db.trips)if(!t.eur){t.eur=eur();ok=true}if(ok){keep();units();rates();trips();fill();if(found.length)about()}});
 onOutside(()=>{texts=stops().map(s=>s?.label||'');all()});
-rename(stops()).then(ok=>{if(ok){texts=stops().map((s,i)=>s?.label||texts[i]);keep();drawStops()}if(stops().every(Boolean)&&db.calc.km&&!found.length)build()});
+rename(stops()).then(ok=>{if(ok){texts=stops().map((s,i)=>s?.label||texts[i]);keep();drawStops()}if(stops().every(Boolean)&&db.calc.km&&!found.length)build(true)});
 $('lang').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.value===lang);b.onclick=()=>b.value!==lang&&setLang(b.value)});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

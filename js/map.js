@@ -15,6 +15,20 @@ export function start(c){
   map.addControl(new maplibregl.NavigationControl({showCompass:false}));
   map.touchZoomRotate.disableRotation();
   let bad=0;map.on('error',()=>{if(!ready&&++bad===1)setTimeout(()=>{if(!ready)$('hint').textContent=_('Карта ще не завантажилась. Перевірте інтернет і оновіть сторінку.')},4000)});
+  // The chosen route can be dragged onto another road
+  const grab=e=>last&&ready&&e.originalEvent.target===map.getCanvas()&&map.getLayer('r'+last[1])&&map.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['r'+last[1]]}).length>0;
+  let from=null,ghost=null;
+  map.on('mousedown',e=>{if(e.originalEvent.button===0&&grab(e)){e.preventDefault();from=e}});
+  map.on('mousemove',e=>{
+    if(!from){const g=grab(e),c=map.getCanvas();c.style.cursor=g?'grab':'';c.title=g?_('Лінію маршруту на карті можна перетягнути мишею на іншу дорогу.'):'';return}
+    if(!ghost&&e.point.dist(from.point)<6)return;
+    if(!ghost){const b=document.createElement('i');b.className='ghost';ghost=new maplibregl.Marker({element:b}).setLngLat(e.lngLat).addTo(map);popup?.remove()}
+    ghost.setLngLat(e.lngLat);
+  });
+  addEventListener('mouseup',e=>{
+    if(!from)return;const a=from.lngLat,g=ghost;from=ghost=null;if(!g)return;
+    const p=g.getLngLat();g.remove();cb.via(p.lat,p.lng,[a.lng,a.lat]);
+  });
   map.on('click',e=>{if(!e.originalEvent.target.closest('button'))cb.click(e.lngLat.lat,e.lngLat.lng)});
   map.on('style.load',()=>{
     for(const l of map.getStyle().layers)if(l.type==='symbol'&&JSON.stringify(l.layout?.['text-field']||'').includes('name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:'+lang],['get','name']]);
@@ -24,6 +38,7 @@ export function start(c){
   });
   stops(lastStops);marks(lastMarks);
 }
+export const say=html=>{if(last)last[2]=html;popup?.setHTML(html)};
 export const resize=()=>map?.resize();
 export function stops(l){
   lastStops=l;if(!map)return;

@@ -7,14 +7,15 @@
 
 ## What it does
 
-- **Truck routing.** Takes height, length, number of axles and the total weight with cargo into account. Works for trips of any length. Type the stops or place them by clicking the map.
+- **Truck routing.** Takes height, length, number of axles and the total weight with cargo into account. Works for trips of any length. Type the stops, place them by clicking the map, or drag the route line onto another road.
 - **Comparison.** Fast, economical and other options side by side: kilometres, time, cost.
 - **Tolls.** Shows toll sections, borders and the approximate charge for each country.
 - **Trip calculation.** Diesel, empty run, tolls, repairs and other costs, profit per kilometre.
 - **Trucks and drivers.** Separate lists, with a driver assigned to each truck.
-- **Journal.** A table of confirmed trips that sorts by any column.
+- **Journal.** A table of confirmed trips that sorts by any column and filters by period, driver and truck. Cost, payment and profit can be corrected after the trip.
+- **Along the way.** Customs offices, truck parking, truck fuel stations, height and weight limits.
 - **Diesel prices.** By European country, with the National Bank of Ukraine euro rate.
-- **Two languages.** Ukrainian and English, switched at the bottom of the side menu.
+- **Two languages, two currencies.** Ukrainian and English, hryvnia and euro, switched at the bottom of the side menu.
 
 ![Trip journal](docs/journal.png)
 
@@ -33,9 +34,8 @@ Open the site in Chrome or Edge and click the install icon in the address bar. M
 ## Good to know
 
 - Tolls are approximate. You can change the rates in the Rates section.
-- Time does not include driver's rest, traffic or border queues.
+- Time is calculated for speeds up to 80 km/h and does not include driver's rest, traffic or border queues.
 - Closed roads and border crossings may be shown as open.
-- Amounts are in Ukrainian hryvnia (UAH).
 
 ## Development
 
@@ -57,9 +57,10 @@ Then open http://localhost:8000.
 | `js/lang.js` | language switch and English texts |
 | `js/store.js` | saving data |
 | `scripts/prices.py` | daily update of prices and the exchange rate |
+| `scripts/places.py` | monthly update of customs, parking, fuel stations and limits |
 
 The site is published automatically after every change to `main`.
 
 ## Sources
 
-Map and roads: [OpenStreetMap](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org), [MapLibre](https://maplibre.org). Routing: [Valhalla](https://github.com/valhalla/valhalla) on the FOSSGIS server. Search: [GeoNames](https://www.geonames.org) (CC BY 4.0) and [Photon](https://photon.komoot.io). Diesel: the European Commission's [Weekly Oil Bulletin](https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en). Exchange rate: National Bank of Ukraine. Font: Manrope (OFL).
+Map, roads and truck places: [OpenStreetMap](https://www.openstreetmap.org/copyright), extracts by [Geofabrik](https://download.geofabrik.de), [OpenFreeMap](https://openfreemap.org), [MapLibre](https://maplibre.org). Routing: [Valhalla](https://github.com/valhalla/valhalla) on the FOSSGIS server. Search: [GeoNames](https://www.geonames.org) (CC BY 4.0) and [Photon](https://photon.komoot.io). Diesel: the European Commission's [Weekly Oil Bulletin](https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en). Exchange rate: National Bank of Ukraine. Font: Manrope (OFL).

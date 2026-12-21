@@ -16,7 +16,8 @@
 <aside>
   <a class="logo" href="#route"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f7b5f"/><path d="M8 23V10l8 8 8-8v13" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>MyWay</a>
   <nav id="nav" aria-label="Розділи"></nav>
-  <div id="lang" role="group" aria-label="Мова / Language"><button type="button" value="uk" lang="uk" title="Українська">UA</button><button type="button" value="en" lang="en" title="English">EN</button></div>
+  <div id="sw"><div id="lang" role="group" aria-label="Мова / Language"><button type="button" value="uk" lang="uk" title="Українська">UA</button><button type="button" value="en" lang="en" title="English">EN</button></div><div id="cur" role="group" aria-label="Валюта"><button type="button" value="uah" title="UAH" aria-label="UAH">₴</button><button type="button" value="eur" title="EUR" aria-label="EUR">€</button></div></div>
+  <p id="rate"></p>
   <p id="saved" role="status"></p>
 </aside>
 <main>
@@ -25,24 +26,22 @@
       <div class="tabs" role="tablist"><button type="button" role="tab" id="t-way" aria-controls="p-way">Маршрут</button><button type="button" role="tab" id="t-extra" aria-controls="p-extra">Додаткові витрати<span id="extraN"></span></button></div>
       <div class="body">
         <div id="p-way" role="tabpanel">
-          <div class="row"><h2>Зупинки</h2><button type="button" class="link" id="swap">Змінити напрямок</button></div>
+          <h2 class="sr">Зупинки</h2>
           <div id="stops"></div>
-          <button type="button" id="addStop" class="wide">+ Проміжна зупинка</button>
+          <div class="row"><button type="button" class="link" id="addStop">+ Проміжна зупинка</button><button type="button" class="link" id="swap">Змінити напрямок</button></div>
           <fieldset class="seg" id="mode"><legend class="sr">Який маршрут шукати</legend></fieldset>
-          <h2>Вантажівка</h2>
-          <label>Машина<select id="truck"></select></label>
+          <select id="truck" aria-label="Машина"></select>
           <p id="truckInfo" class="mut"></p>
-          <h2>Рейс</h2>
           <div class="g2">
             <label>Відстань, км<input id="km" data-c inputmode="decimal"></label>
             <label>Вага вантажу, т <i class="tip" data-h="cargo"></i><input id="cargo" data-c inputmode="decimal"></label>
             <label>Порожній пробіг, км <i class="tip" data-h="empty"></i><input id="empty" data-c inputmode="decimal" placeholder="0"></label>
-            <label>Солярка, грн за літр <i class="tip" data-h="price"></i><input id="price" data-c inputmode="decimal"></label>
-            <label class="full">Оплата за рейс, грн <i class="tip" data-h="pay"></i><input id="pay" data-c inputmode="decimal"></label>
+            <label data-m="Солярка, грн за літр">Солярка, грн за літр <i class="tip" data-h="price"></i><input id="price" data-c inputmode="decimal"></label>
+            <label data-m="Оплата за рейс, грн">Оплата за рейс, грн <i class="tip" data-h="pay"></i><input id="pay" data-c inputmode="decimal"></label>
           </div>
         </div>
         <div id="p-extra" role="tabpanel" hidden>
-          <label>Платні дороги, грн<input id="toll" data-c inputmode="decimal" placeholder="0"></label>
+          <label data-m="Платні дороги, грн">Платні дороги, грн<input id="toll" data-c inputmode="decimal" placeholder="0"></label>
           <p id="tollInfo" class="mut"></p>
           <h2>Інші витрати <i class="tip" data-h="other"></i></h2>
           <div id="quick"></div>
@@ -62,12 +61,22 @@
       <div class="card" id="along" hidden></div>
     </div>
   </section>
-  <section id="v-trips" class="page" hidden><header><h1>Журнал рейсів</h1></header><div class="card" id="l-trips"></div></section>
+  <section id="v-trips" class="page" hidden><header><h1>Журнал рейсів</h1></header>
+    <div id="filter" role="group" aria-label="Відбір рейсів" hidden>
+      <label>Період<select id="q-span"><option value="all">Весь час</option><option value="month">Цей місяць</option><option value="last">Минулий місяць</option><option value="year">Цей рік</option><option value="own">Свої дати</option></select></label>
+      <label>З дати<input id="q-from" type="date"></label>
+      <label>По дату<input id="q-to" type="date"></label>
+      <label>Водій<select id="q-driver"></select></label>
+      <label>Авто<select id="q-truck"></select></label>
+      <button type="button" id="q-reset">Скинути</button>
+    </div>
+    <div class="card" id="l-trips"></div></section>
   <section id="v-trucks" class="page" hidden><header><h1>Машини</h1><button class="main" data-add="trucks">Додати машину</button></header><div class="card" id="l-trucks"></div></section>
   <section id="v-drivers" class="page" hidden><header><h1>Водії</h1><button class="main" data-add="drivers">Додати водія</button></header><div class="card" id="l-drivers"></div></section>
   <section id="v-rates" class="page" hidden><header><h1>Тарифи</h1></header><div class="card" id="l-rates"></div></section>
 </main>
 <dialog id="dlg" aria-labelledby="dlgT"><form id="form" novalidate><h2 id="dlgT"></h2><div id="fields" class="g2"></div><p id="ferr" role="alert"></p><div class="act"><button type="button" id="cancel">Скасувати</button><button class="main">Зберегти</button></div></form></dialog>
+<dialog id="ask" aria-labelledby="askT"><form method="dialog"><h2 id="askT">Видалити рейс?</h2><p id="askWhat"></p><div class="act"><button value="no" autofocus>Скасувати</button><button class="danger" value="yes">Видалити</button></div></form></dialog>
 <div id="tip" role="tooltip" popover="manual"></div>
 <div id="msg" role="status" hidden><span></span><button hidden>Повернути</button></div>
 <script src="vendor/maplibre-gl.js" defer></script>

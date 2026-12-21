@@ -1,4 +1,4 @@
-import{land}from'./util.js';
+import{land,fmt}from'./util.js';
 import{_,lang}from'./lang.js';
 import{isToll,isMain}from'./tolls.js';
 const rad=Math.PI/180;
@@ -34,6 +34,7 @@ const nameOf=c=>lang==='en'?c.n:c.al[0]||c.n;
 export async function rename(stops){
   const l=await cities;let n=0;
   for(const s of stops){const c=s&&l.find(c=>c.lat===s.lat&&c.lon===s.lon);if(c&&nameOf(c)!==s.label){s.label=nameOf(c);n++}}
+  for(const s of stops)if(s&&/, \d+ (км від центру|km from the centre)$/.test(s.label)){const l=await nearCity(s.lat,s.lon);if(l!==s.label){s.label=l;n++}}
   return n>0;
 }
 export async function nearCity(lat,lon){
@@ -42,7 +43,19 @@ export async function nearCity(lat,lon){
 }
 
 /* ---------- route ---------- */
-const post=(path,b)=>getJSON('https://valhalla1.openstreetmap.de/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Client-Id':'truck-route-calculator'},body:JSON.stringify(b)});
+// The service lets trucks go faster than 80 km/h, the usual limit for them in Europe. Its own `top_speed`
+// setting makes it avoid motorways, so the time is corrected here, for each section of the way.
+const SPEED=80;
+function limit(t){
+  for(const l of t.legs){for(const m of l.maneuvers)m.time=Math.max(m.time,m.length/SPEED*3600);l.summary.time=l.maneuvers.reduce((s,m)=>s+m.time,0)}
+  t.summary.time=t.legs.reduce((s,l)=>s+l.summary.time,0);
+}
+const post=async(path,b)=>{
+  const j=await ask(path,b);
+  if(path==='route'&&b.costing==='truck')for(const t of[j.trip,...(j.alternates||[]).map(a=>a.trip)])limit(t);
+  return j;
+};
+const ask=(path,b)=>getJSON('https://valhalla1.openstreetmap.de/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Client-Id':'truck-route-calculator'},body:JSON.stringify(b)});
 function decode(s){
   const out=[];let i=0,la=0,lo=0;
   const next=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};
@@ -56,15 +69,28 @@ function encode(pts){
   return s;
 }
 // Walks the route road by road: country, road number, tolls, border crossings
-async function trace(s,costing_options,base,cuts){
+async function trace(s,costing_options,base,cuts,led){
   const out=[],d=[0];for(let i=1;i<s.length;i++)d.push(d[i-1]+dist(s[i-1],s[i]));
   // The service takes up to 16000 points and 1000 km, so a long route is split at its turns
   const fits=(i,k)=>k-i<12000&&d[k]-d[i]<900;
   for(let i=0,end;i<s.length-1;i=end){
     end=fits(i,s.length-1)?s.length-1:cuts.filter(c=>c>i&&fits(i,c)).pop();if(!end)throw Error('trace');
-    const j=await post('trace_attributes',{encoded_polyline:encode(s.slice(i,end+1)),shape_match:'edge_walk',costing:'truck',costing_options,
-      filters:{action:'include',attributes:['edge.toll','edge.names','edge.road_class','edge.begin_shape_index','edge.end_shape_index','node.type','node.admin_index','admin.country_code']}});
-    for(const e of j.edges)out.push({a:base+i+e.begin_shape_index,b:base+i+e.end_shape_index,toll:!!e.toll,road:e.road_class,names:e.names||[],cc:j.admins?.[e.end_node?.admin_index]?.country_code,type:e.end_node?.type});
+    const ask=(from,to,shape_match)=>post('trace_attributes',{encoded_polyline:encode(s.slice(from,to+1)),shape_match,costing:'truck',costing_options,
+      filters:{action:'include',attributes:[...(shape_match==='edge_walk'?[]:['shape']),'edge.toll','edge.names','edge.road_class','edge.begin_shape_index','edge.end_shape_index','node.type','node.admin_index','admin.country_code']}});
+    const put=(i,j)=>{for(const e of j.edges)out.push({a:base+Math.min(i+e.begin_shape_index,s.length-1),b:base+Math.min(i+e.end_shape_index,s.length-1),toll:!!e.toll,road:e.road_class,names:e.names||[],cc:j.admins?.[e.end_node?.admin_index]?.country_code,type:e.end_node?.type})};
+    try{if(led)throw{status:400};put(i,await ask(i,end,'edge_walk'))}
+    catch(e){
+      if(!noWay(e))throw e;
+      // A way led along points cannot always be walked exactly; the looser match takes up to 200 km at once
+      const cut=[i];for(let k=i+1;k<=end;k++)if(k===end||d[k]-d[cut.at(-1)]>170)cut.push(k);
+      const l=await Promise.all(cut.slice(1).map((k,n)=>ask(cut[n],k,'map_snap')));l.forEach((j,n)=>{
+        // Here the points are numbered along the matched line, so find ours at the same distance
+        const p=decode(j.shape),m=[0];for(let k=1;k<p.length;k++)m.push(m[k-1]+dist(p[k-1],p[k]));
+        const a=cut[n],b=cut[n+1],f=(d[b]-d[a])/(m.at(-1)||1);let k=a;const own=x=>{while(k<b&&d[k]-d[a]<m[x]*f-.001)k++;return k-a};
+        for(const e of j.edges){e.begin_shape_index=own(e.begin_shape_index);e.end_shape_index=own(e.end_shape_index)}
+        put(a,j);
+      });
+    }
   }
   return out;
 }
@@ -72,7 +98,7 @@ async function analyse(trip,opt){
   const pts=[],edges=[];let traced=true;
   for(const leg of trip.legs){
     const base=pts.length,s=decode(leg.shape);for(const p of s)pts.push(p);
-    try{for(const e of await trace(s,opt,base,leg.maneuvers.map(m=>m.begin_shape_index)))edges.push(e)}catch{traced=false}
+    try{for(const e of await trace(s,opt,base,leg.maneuvers.map(m=>m.begin_shape_index),leg.led))edges.push(e)}catch{traced=false}
   }
   const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
   const by={},runs=[],marks=[];let cc='';
@@ -94,6 +120,31 @@ async function direct(stops,options,alternates){
     return{trips:[j.trip,...(j.alternates||[]).map(a=>a.trip)],outskirts:r>0};
   }catch(e){if(!noWay(e)||e.body?.error_code===154||r===RADII.at(-1))throw e}
 }
+// On long distances the service looks only at major roads and can miss a shorter way (Lviv - Odesa went
+// through Zhytomyr instead of Vinnytsia). So the ways found for a car are tried for the truck as well:
+// the truck is led along points of the car route, and the results are compared.
+async function along(shape,a,b,options){
+  const pts=[a],d=[0];for(let i=1;i<shape.length;i++)d.push(d[i-1]+dist(shape[i-1],shape[i]));
+  const all=d.at(-1),n=Math.max(1,Math.min(23,Math.round(all/70)));
+  for(let k=1,i=0;k<=n;k++){while(d[i]<all*k/(n+1))i++;pts.push({lon:shape[i][0],lat:shape[i][1]})}
+  pts.push(b);
+  const parts=[];for(let i=0;i<pts.length-1;i+=8)parts.push(pts.slice(i,i+9)); // the service takes up to 10 points at once
+  return join(await Promise.all(parts.map(async p=>({trips:[(await post('route',{locations:p.map((s,i)=>({lat:s.lat,lon:s.lon,type:i&&i<p.length-1?'through':'break'})),costing:'truck',costing_options:options,units:'kilometers'})).trip],outskirts:false}))).then(l=>{for(const x of l)for(const g of x.trips[0].legs)g.led=true;return l}));
+}
+const secs=w=>w.trips[0].summary.time,kms=w=>w.trips[0].summary.length;
+async function best(a,b,options){
+  const[d,c]=await Promise.all([direct([a,b],options,2),
+    post('route',{locations:[a,b].map(s=>({lat:s.lat,lon:s.lon,radius:1000})),costing:'auto',units:'kilometers',alternates:1}).catch(()=>null)]);
+  const l=d.trips.map(t=>({trips:[t],outskirts:d.outskirts}));
+  if(c)for(const t of[c.trip,...(c.alternates||[]).map(x=>x.trip)]){
+    const leg=t.legs[0];if(l.some(w=>Math.abs(kms(w)-t.summary.length)<2))continue;
+    // Where the city centre is closed to trucks, the ends are moved as in the direct answer
+    const e=l[0].trips[0].legs[0].shape,p=decode(e),end=(s,q)=>d.outskirts?{lon:q[0],lat:q[1]}:s;
+    try{l.push({...await along(decode(leg.shape),end(a,p[0]),end(b,p.at(-1)),options),outskirts:d.outskirts})}catch(x){if(!noWay(x)&&x.status!==429)throw x}
+  }
+  l.sort((p,q)=>secs(p)-secs(q));
+  return l.filter((w,i)=>!l.slice(0,i).some(o=>kms(o)<=kms(w)*1.01)||i<2&&secs(w)<secs(l[0])*1.15);
+}
 const join=l=>({trips:[{legs:l.flatMap(x=>x.trips[0].legs),summary:{length:l.reduce((s,x)=>s+x.trips[0].summary.length,0),time:l.reduce((s,x)=>s+x.trips[0].summary.time,0)}}],outskirts:l.some(x=>x.outskirts)});
 // Big cities on the way that can split a long leg in two
 async function hubs(a,b){
@@ -113,10 +164,10 @@ function pointAt(trip,km){
 }
 // One leg of any length: up to `n` ways through different cities, fastest first
 async function leg(a,b,options,n){
-  if(gap(a,b)<=MAX)return[await direct([a,b],options)];
+  if(gap(a,b)<=MAX)return n>1?best(a,b,options):[(await best(a,b,options))[0]];
   const l=[];let err;
   for(const c of await hubs(a,b))try{
-    const[x,[y]]=await Promise.all([direct([a,c],options),leg(c,b,options,1)]);l.push({x,y,t:x.trips[0].summary.time+y.trips[0].summary.time});
+    const[x,[y]]=await Promise.all([direct([a,c],options),gap(c,b)<=MAX?[await direct([c,b],options)]:leg(c,b,options,1)]);l.push({x,y,t:x.trips[0].summary.time+y.trips[0].summary.time});
   }catch(e){if(!noWay(e))throw e;if(err&&!l.length)throw e;err=e}
   if(!l.length)throw err||Object.assign(Error('far'),{status:400});
   l.sort((p,q)=>p.t-q.t);
@@ -125,17 +176,15 @@ async function leg(a,b,options,n){
     // The city only shows the direction: pass it by without driving into the centre
     try{
       const p=pointAt(x.trips[0],-Math.min(80,x.trips[0].summary.length/3)),q=pointAt(y.trips[0],Math.min(80,y.trips[0].summary.length/3));
-      const[h,m,[t]]=await Promise.all([direct([a,p],options),direct([p,q],options),leg(q,b,options,1)]),s=join([h,m,t]),w=join([x,y]);
+      const[h,m,[t]]=await Promise.all([leg(a,p,options,1),leg(p,q,options,1),leg(q,b,options,1)]),s=join([h[0],m[0],t]),w=join([x,y]);
       out.push(s.trips[0].summary.time<w.trips[0].summary.time?s:w);
     }catch(e){if(!noWay(e))throw e;out.push(join([x,y]))}
   }
   return out;
 }
 async function ways(stops,options,n){
-  const legs=stops.slice(1).map((s,i)=>[stops[i],s]);
-  if(legs.reduce((s,l)=>s+gap(...l),0)<=MAX)return[await direct(stops,options,n-1)];
-  if(legs.length===1)return leg(...legs[0],options,n);
-  const l=[];for(const[a,b]of legs)l.push((await leg(a,b,options,1))[0]);
+  if(stops.length===2)return leg(...stops,options,n);
+  const l=[];for(let i=1;i<stops.length;i++)l.push((await leg(stops[i-1],stops[i],options,1))[0]);
   return[join(l)];
 }
 // Says what exactly stops the truck: a size limit or a pair of stops
@@ -154,9 +203,10 @@ export async function routes(stops,car,mode){
   try{for(const w of await ways(stops,opt(F),mode==='fast'?1:2))for(const t of w.trips)raw.push([t,F,w.outskirts])}
   catch(e){if(noWay(e))e.blame=await blame(stops,opt(F)).catch(()=>null);throw e}
   const far=stops.slice(1).reduce((s,x,i)=>s+gap(stops[i],x),0)>MAX;
-  if(mode!=='fast'&&!far)try{const w=(await ways(stops,opt(E),1))[0];raw.push([w.trips[0],E,w.outskirts])}catch{}
+  if(mode!=='fast'&&!far)try{const w=await direct(stops,opt(E));raw.push([w.trips[0],E,w.outskirts])}catch{}
   const out=[];
   for(const[t,x,outskirts]of raw){
+    if(raw.some(([o])=>o!==t&&o.summary.time*1.3<t.summary.time))continue; // too slow to be useful
     if(out.some(o=>Math.abs(o.km-t.summary.length)<2&&Math.abs(o.sec-t.summary.time)<240))continue; // same way
     out.push({...await analyse(t,opt(x)),outskirts});
   }
@@ -164,34 +214,32 @@ export async function routes(stops,car,mode){
 }
 
 /* ---------- markers along the route ---------- */
-function segDist(p,a,b){
+export function segDist(p,a,b){
   const k=Math.cos(p[1]*rad),ax=(a[0]-p[0])*k,ay=a[1]-p[1],dx=(b[0]-a[0])*k,dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l)):0;
   return Math.hypot(ax+t*dx,ay+t*dy)*rad*6371;
 }
-function simplify(pts,tol){
-  const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const st=[[0,pts.length-1]];
-  while(st.length){const[a,b]=st.pop();let m=0,k=-1;for(let i=a+1;i<b;i++){const d=segDist(pts[i],pts[a],pts[b]);if(d>m){m=d;k=i}}if(m>tol){keep[k]=1;st.push([a,k],[k,b])}}
-  return pts.filter((_,i)=>keep[i]);
-}
+// Truck places and limits come with the site: data/places is rebuilt monthly by .github/workflows/places.yml
+const cells=new Map(),getCell=k=>{if(!cells.has(k))cells.set(k,getJSON(`data/places/${k}.json`,{},30000).catch(e=>{cells.delete(k);throw e}));return cells.get(k)};
+const PLACE={c:['customs',3,()=>_('Митниця')],p:['parking',1.5,()=>_('Стоянка для вантажівок')],f:['fuel',1.5,()=>_('Заправка для вантажівок')],l:['limit',.02]};
 export async function places(r,car){
-  const line=simplify(r.pts,.15).map(p=>p[1].toFixed(4)+','+p[0].toFixed(4)).join(','),a=m=>`(around:${m},${line})`,hgv='[hgv~"^(yes|designated|only)$"]';
-  const q=`[out:json][timeout:90];(nwr[government=customs]${a(3000)};nwr[amenity=parking]${hgv}${a(1500)};nwr[amenity=fuel]${hgv}${a(1500)};nwr[amenity=fuel]["fuel:HGV_diesel"=yes]${a(1500)};);out center tags;way[highway][~"^(maxheight|maxweight)$"~"^[0-9]"]${a(200)};out center tags;`;
-  const j=await getJSON('https://overpass.private.coffee/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})},100000);
-  if(!j.elements||j.remark)throw Error('places');
+  const have=new Set((await getCell('index')).cells),need=new Set(),STEP=.05,grid=new Map(),line=[];
+  // Points of the route in a grid of about 5 km, to compare each place only with the road next to it
+  for(let i=1;i<r.pts.length;i++){
+    const[x0,y0]=r.pts[i-1],[x1,y1]=r.pts[i],n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/STEP)||1;
+    for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n,y=y0+(y1-y0)*k/n,g=Math.floor(y/STEP)+'_'+Math.floor(x/STEP);let l=grid.get(g);if(!l)grid.set(g,l=[]);if(l.at(-1)!==i)l.push(i);
+      for(const dy of[-.05,.05])for(const dx of[-.08,.08])need.add(Math.floor((y+dy)/5)*5+'_'+Math.floor((x+dx)/5)*5)}
+  }
   const out=[];
-  for(const e of j.elements){
-    const g=e.tags||{},at=e.center?[e.center.lon,e.center.lat]:[e.lon,e.lat],name=g['name:uk']||g.name||g.operator||g.brand;let k,t;
-    if(g.government==='customs'){k='customs';t=name||_('Митниця')}
-    else if(g.amenity==='parking'){k='parking';t=name||_('Стоянка для вантажівок')}
-    else if(g.amenity==='fuel'){k='fuel';t=name||_('Заправка для вантажівок')}
-    else{
-      const h=parseFloat(g.maxheight),w=parseFloat(g.maxweight),x=[];
-      if(h&&h<=car.height+.3)x.push(`${_('висота до')} ${h} ${_('м')}`);if(w&&w<car.weight)x.push(`${_('маса до')} ${w} ${_('т')}`);
-      if(!x.length)continue;k='limit';t=`${_('Обмеження:')} `+x.join(', ');
+  for(const cell of await Promise.all([...need].filter(k=>have.has(k)).map(getCell)))for(const[c,lat,lon,v]of cell){
+    const[k,max,name]=PLACE[c],at=[lon,lat],gy=Math.floor(lat/STEP),gx=Math.floor(lon/STEP);let m=1e9,i=0;
+    for(let y=gy-1;y<=gy+1;y++)for(let x=gx-1;x<=gx+1;x++)for(const n of grid.get(y+'_'+x)||[]){const d=segDist(at,r.pts[n-1],r.pts[n]);if(d<m){m=d;i=n}}
+    if(m>max)continue;
+    let t=v||name?.();
+    if(k==='limit'){
+      const[h,w]=v,x=[];if(h&&h<=car.height+.3)x.push(`${_('висота до')} ${fmt(h,2)} ${_('м')}`);if(w&&w<car.weight)x.push(`${_('маса до')} ${fmt(w,1)} ${_('т')}`);
+      if(!x.length)continue;t=`${_('Обмеження:')} `+x.join(', ');
     }
-    let m=1e9,i=0;
-    for(let n=1;n<r.pts.length;n++){const c=r.pts[n];if(Math.abs(c[1]-at[1])>.1||Math.abs(c[0]-at[0])>.2)continue;const d=segDist(at,r.pts[n-1],c);if(d<m){m=d;i=n}}
-    if(m>(k==='limit'?.03:3.2)||out.some(o=>o.k===k&&dist(o.at,at)<(k==='customs'?1:.3)))continue;
+    if(out.some(o=>o.k===k&&dist(o.at,at)<(k==='customs'?1:.3)))continue;
     out.push({k,at,km:r.cum[i],t});
   }
   return out.sort((a,b)=>a.km-b.km);
