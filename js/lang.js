@@ -285,7 +285,15 @@ const EN={
  "Більше зупинок додати не можна.": "No more stops can be added.",
  "Лінію маршруту на карті можна перетягнути мишею на іншу дорогу.": "You can drag the route line on the map onto another road.",
  "Митниці, стоянки, заправки й обмеження не завантажились. Оновіть сторінку.": "Customs offices, parking, fuel stations and restrictions did not load. Refresh the page.",
- ". Час рахується для швидкості до 80 км/год, без відпочинку водія, заторів і черг на кордоні.": ". Time is calculated for speeds up to 80 km/h, without driver's rest, traffic or border queues."
+ ". Час рахується для швидкості до 80 км/год, без відпочинку водія, заторів і черг на кордоні.": ". Time is calculated for speeds up to 80 km/h, without driver's rest, traffic or border queues.",
+ "Дату змінено.": "Date changed.",
+ "Маршрут у журналі змінено.": "Route name changed in the journal.",
+ "Водія змінено.": "Driver changed.",
+ "Авто змінено.": "Truck changed.",
+ "Авто змінено, солярку й вартість перераховано за його розходом.": "Truck changed, diesel and cost recalculated from its consumption.",
+ "Вартість і прибуток перераховано.": "Cost and profit recalculated.",
+ "Зміну збережено.": "Change saved.",
+ "Зміну збережено. Вартість лишилась така, як ви вписали.": "Change saved. The cost stays as you entered it."
 };
 export const _=s=>lang==='en'?EN[s]??s:s;
 export function setLang(l){try{localStorage.setItem(KEY,l)}catch{}location.reload()}

@@ -12,7 +12,7 @@
 - **Tolls.** Shows toll sections, borders and the approximate charge for each country.
 - **Trip calculation.** Diesel, empty run, tolls, repairs and other costs, profit per kilometre.
 - **Trucks and drivers.** Separate lists, with a driver assigned to each truck.
-- **Journal.** A table of confirmed trips that sorts by any column and filters by period, driver and truck. Cost, payment and profit can be corrected after the trip.
+- **Journal.** A table of confirmed trips that sorts by any column and filters by period, driver and truck. Every field can be corrected after the trip, with the truck and driver chosen from the lists.
 - **Along the way.** Customs offices, truck parking, truck fuel stations, height and weight limits.
 - **Diesel prices.** By European country, with the National Bank of Ukraine euro rate.
 - **Two languages, two currencies.** Ukrainian and English, hryvnia and euro, switched at the bottom of the side menu.

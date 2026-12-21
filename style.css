@@ -127,7 +127,7 @@ td input{margin:0!important;width:110px!important}
 .sheet td,.sheet th{border-right:1px solid var(--line);padding:9px 8px}
 .sheet thead th{white-space:normal;padding:0;background:var(--bg)}
 .sheet thead button{width:100%;border:0;border-radius:0;background:none;padding:0 8px;text-align:inherit;font-size:13px;line-height:1.3;padding-block:6px}
-.sheet td:nth-child(2){min-width:140px}.sheet td:nth-child(3),.sheet td:nth-child(4){min-width:84px}
+.sheet td:nth-child(2){min-width:140px}.sheet td:nth-child(3),.sheet td:nth-child(4){min-width:80px}
 .sheet td button{padding:0 9px;min-height:30px;font-size:13px}
 .sheet thead [aria-sort$=ending] button{color:var(--acc)}
 .sheet td small{display:block;color:var(--mut);white-space:normal}
@@ -153,8 +153,17 @@ a{color:var(--acc)}
 .over{color:#a4351f}
 #filter{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}
 #filter label{flex:0 1 170px}
-.sheet td input{width:84px!important;min-height:32px;padding:3px 7px;text-align:right;font-variant-numeric:tabular-nums;border-color:var(--line);border-radius:7px;display:inline-block}
-.sheet td input:hover{border-color:var(--acc)}
+.sheet td{padding:5px 4px!important;vertical-align:top}.sheet td:last-child{vertical-align:middle}
+.sheet td :is(input,select,textarea){width:100%!important;min-height:34px;margin:0!important;padding:5px 6px;border-color:transparent;border-radius:7px;background:transparent;font-variant-numeric:tabular-nums}
+.sheet td.r input{text-align:right;min-width:62px}.sheet td:nth-child(n+7).r input{min-width:78px}
+.sheet td input[type=date]{width:118px!important;padding:5px 2px}.sheet td textarea{resize:none;line-height:1.35;display:block;field-sizing:content}
+.pick{position:relative;min-height:34px;padding:5px 18px 5px 6px;border:1px solid transparent;border-radius:7px;line-height:1.35}
+.pick::after{content:"▾";position:absolute;right:5px;top:6px;color:var(--mut);font-size:12px}
+.sheet td .pick select{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.sheet tr:hover .pick{border-color:var(--line);background:#fff}.sheet .pick:is(:hover,:focus-within){border-color:var(--acc)}
+.sheet input[type=date]::-webkit-calendar-picker-indicator{margin:0;padding:0;width:13px}
+.sheet tr:hover td :is(input,select,textarea){border-color:var(--line);background:#fff}.sheet td small{padding:0 6px}
+.sheet td :is(input,select,textarea):is(:hover,:focus){border-color:var(--acc)!important}
 .sheet td small:empty{display:none}
 .sheet td.r small{font-size:12px}
 .danger{background:var(--bad);border-color:var(--bad);color:#fff}

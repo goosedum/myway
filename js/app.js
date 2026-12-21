@@ -297,14 +297,14 @@ $('form').onsubmit=e=>{
   const old=id&&db[kind].find(x=>x.id===id);
   const size=t=>[t.tare||tare(t),t.height,t.length,t.axles,t.euro].join(),was=old&&kind==='trucks'?size(old):'';
   if(old)Object.assign(old,o);else{o.id=uid();db[kind].push(o);if(kind==='trucks'&&!db.calc.truck)db.calc.truck=o.id}
-  $('dlg').close();keep();lists();fill();if(found.length&&was&&old.id===db.calc.truck&&size(old)!==was)build(true);
+  $('dlg').close();keep();lists();trips();fill();if(found.length&&was&&old.id===db.calc.truck&&size(old)!==was)build(true);
 };
 $('cancel').onclick=()=>$('dlg').close();
 document.addEventListener('click',e=>{
   const d=e.target.closest('button')?.dataset;if(!d)return;
   if(d.add)form(d.add);if(d.edit)form(d.edit,d.id);
   if(d.del){
-    const o=db[d.del].find(x=>x.id===d.id),at=db[d.del].indexOf(o),cur=db.calc.truck,his=db.trucks.filter(t=>t.driver===d.id),all=()=>{keep();lists();fill()};
+    const o=db[d.del].find(x=>x.id===d.id),at=db[d.del].indexOf(o),cur=db.calc.truck,his=db.trucks.filter(t=>t.driver===d.id),all=()=>{keep();lists();trips();fill()};
     db[d.del]=db[d.del].filter(x=>x!==o);
     if(d.del==='drivers')db.trucks.forEach(t=>{if(t.driver===d.id)t.driver=''});else if(db.calc.truck===d.id)db.calc.truck='';
     all();say(`${_('Видалено')}: ${o.name}.`,()=>{db[d.del].splice(at,0,o);if(d.del==='drivers')his.forEach(t=>t.driver=o.id);else if(cur===o.id)db.calc.truck=cur;all()});
@@ -319,19 +319,20 @@ function confirmTrip(){
   const c=db.calc,t=truck(c.truck),r=compute(c,t),date=$('tripDate').value;if(!date)return say(_('Вкажіть дату рейсу.'));
   if(Date.now()-lastTrip<1000)return;lastTrip=Date.now(); // a double click must not save the trip twice
   const id=uid();
-  db.trips.push({id,date,eur:eur(),way:texts.map(s=>s.trim()).filter(Boolean).join(' – '),driver:driver(t.driver)?.name||'',truck:[t.name,t.make].filter(Boolean).join(', '),km:r.total,litres:r.litres,fuel:r.fuel,extra:r.extra,cost:r.cost,pay:r.paid?r.pay:null,profit:r.paid?r.profit:null,calc:structuredClone(c)});
+  db.trips.push({id,date,eur:eur(),way:texts.map(s=>s.trim()).filter(Boolean).join(' – '),driver:driver(t.driver)?.name||'',truck:truckName(t),km:r.total,litres:r.litres,fuel:r.fuel,extra:r.extra,cost:r.cost,pay:r.paid?r.pay:null,profit:r.paid?r.profit:null,calc:structuredClone(c)});
   F.from=F.to=F.driver=F.truck='';keep();trips();say(_('Рейс записано в журнал.'),()=>{db.trips=db.trips.filter(x=>x.id!==id);keep();trips()});
 }
-const EDIT=['cost','pay','profit'];
+const EDIT=['km','litres','fuel','extra','cost','pay','profit'];
 const shown=()=>db.trips.filter(t=>(!F.from||t.date>=F.from)&&(!F.to||t.date<=F.to)&&(!F.driver||t.driver===F.driver)&&(!F.truck||t.truck===F.truck));
 const rateOf=t=>t.eur||eur(); // a trip keeps the euro rate of its own day
-const planned=(t,k)=>t.plan&&t.plan[k]!==t[k]?`${_('було')} ${t.plan[k]===null?'—':cash(t.plan[k],rateOf(t))}`:'';
-const money=(t,k)=>t[k]===null?'':cash(t[k],rateOf(t));
+const planned=(t,k)=>t.plan&&k in t.plan&&t.plan[k]!==t[k]?`${_('було')} ${t.plan[k]===null?'—':SUMS.includes(k)?cash(t.plan[k],rateOf(t)):fmt(t.plan[k])}`:'';
+const money=(t,k)=>t[k]===null?'':SUMS.includes(k)?cash(t[k],rateOf(t)):fmt(t[k]);
+const truckName=t=>[t.name,t.make].filter(Boolean).join(', ');
 const SUMS=['fuel','extra','cost','pay','profit'];
 const totals=l=>`<tr><th colspan="4">${_('Разом, рейсів:')} ${l.length}${l.length<db.trips.length?` ${_('із')} ${db.trips.length}`:''}</th>${COLS.slice(4).map(([k])=>`<th class="r">${fmt(l.reduce((s,t)=>s+(t[k]||0)/(cur==='eur'&&SUMS.includes(k)?rateOf(t):1),0),cur==='eur'&&SUMS.includes(k)?2:0)}</th>`).join('')}<th></th></tr>`;
 function filters(){
   const names=k=>[...new Set(db.trips.map(t=>t[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'uk',{numeric:true}));
-  for(const k of['driver','truck']){const l=names(k);if(F[k]&&!l.includes(F[k]))F[k]='';$('q-'+k).innerHTML=`<option value="">${_('Усі')}</option>`+l.map(n=>`<option${n===F[k]?' selected':''}>${esc(n)}</option>`).join('')}
+  for(const k of['driver','truck']){const l=names(k);if(F[k]&&!l.includes(F[k]))F[k]='';const q=$('q-'+k),h=`<option value="">${_('Усі')}</option>`+l.map(n=>`<option>${esc(n)}</option>`).join('');if(q.dataset.h!==h){q.innerHTML=h;q.dataset.h=h}q.value=F[k]}
   $('q-from').value=F.from;$('q-to').value=F.to;$('q-span').value=Object.keys(SPAN).find(k=>{const[a,b]=SPAN[k]();return a===F.from&&b===F.to})||'own';
   $('q-reset').disabled=!Object.values(F).some(Boolean);$('filter').hidden=!db.trips.length;
 }
@@ -343,45 +344,93 @@ $('filter').onchange=e=>{
 };
 $('q-reset').onclick=()=>{F.from=F.to=F.driver=F.truck='';trips();$('q-span').focus()};
 function trips(){
-  filters();
+  dirty=false;filters();
   const l=shown().sort((a,b)=>{const x=a[sk],y=b[sk],ex=x===null||x==='',ey=y===null||y==='';if(ex||ey)return ex-ey||b.date.localeCompare(a.date);return(typeof x==='number'?x-y:x.localeCompare(y,'uk',{numeric:true}))*sd||b.date.localeCompare(a.date)});
   if(!l.length){$('l-trips').innerHTML=db.trips.length?`<div class="none"><p>${_('За цими умовами рейсів немає. Змініть дати, водія чи авто.')}</p></div>`:`<div class="none"><p>${_('Рейсів ще немає. Розрахуйте маршрут і натисніть «Підтвердити рейс».')}</p><a href="#route">${_('До маршруту')}</a></div>`;return}
-  const cell=(t,k,n)=>EDIT.includes(k)?`<input data-cell="${k}" data-id="${esc(t.id)}" aria-label="${un(COLS.find(c=>c[0]===k)[1])}" value="${money(t,k)}" placeholder="—"><small data-plan="${k}">${planned(t,k)}</small>`:k==='date'?t.date.split('-').reverse().join('.'):n?t[k]===null?'—':SUMS.includes(k)?money(t,k):fmt(t[k]):esc(t[k])||'—';
+  // A driver or truck deleted from the lists stays in the trip as an extra option
+  const choice=(t,k,names)=>{const i=names.indexOf(t[k]);return`<option value="">—</option>${t[k]&&i<0?`<option value="keep" selected>${esc(t[k])}</option>`:''}${names.map((n,x)=>`<option value="${x}"${x===i&&t[k]?' selected':''}>${esc(n)}</option>`).join('')}`};
+  const D=db.drivers.map(d=>d.name),T=db.trucks.map(truckName);
+  const cell=(t,k)=>{
+    const at=`data-cell="${k}" data-id="${esc(t.id)}" aria-label="${un(COLS.find(c=>c[0]===k)[1])}"`;
+    if(k==='date')return`<input type="date" ${at} value="${esc(t.date)}">`;
+    if(k==='way')return`<textarea rows="${t.way.length>22?2:1}" ${at}>${esc(t.way)}</textarea>`;
+    if(k==='driver'||k==='truck')return`<div class="pick"><span data-text="${k}">${esc(t[k])||'—'}</span><select ${at}>${choice(t,k,k==='driver'?D:T)}</select></div>`; // the list lies over the text, so long names wrap
+    return`<input inputmode="decimal" ${at} value="${money(t,k)}" placeholder="—"><small data-plan="${k}">${planned(t,k)}</small>`;
+  };
   const what=(c,rate)=>[...(val(c?.toll,rate)?[{name:_('Платні дороги'),sum:c.toll}]:[]),...(c?.extras||[]).filter(e=>val(e.sum,rate))].map(e=>`${e.name||_('Інше')}: ${cash(val(e.sum,rate),rate)}`).join('; ');
-  $('l-trips').innerHTML=`<div class="scroll"><table class="sheet"><thead><tr>${COLS.map(([k,n,r])=>`<th${r?' class="r"':''} aria-sort="${k===sk?sd>0?'ascending':'descending':'none'}"><button data-sort="${k}">${un(n)}${k===sk?sd>0?' ↑':' ↓':''}</button></th>`).join('')}<th></th></tr></thead><tbody>${l.map(t=>`<tr data-row="${esc(t.id)}">${COLS.map(([k,,r])=>`<td class="${r?'r':k==='date'?'nw':''}">${cell(t,k,r)}${k==='extra'&&what(t.calc,rateOf(t))?`<small>${esc(what(t.calc,rateOf(t)))}</small>`:''}</td>`).join('')}<td class="r"><button data-open="${esc(t.id)}">${_('Відкрити')}</button> <button data-tdel="${esc(t.id)}" title="${_('Видалити рейс')}" aria-label="${_('Видалити рейс')}">×</button></td></tr>`).join('')}</tbody><tfoot>${totals(l)}</tfoot></table></div>`;
+  $('l-trips').innerHTML=`<div class="scroll"><table class="sheet"><thead><tr>${COLS.map(([k,n,r])=>`<th${r?' class="r"':''} aria-sort="${k===sk?sd>0?'ascending':'descending':'none'}"><button data-sort="${k}">${un(n)}${k===sk?sd>0?' ↑':' ↓':''}</button></th>`).join('')}<th></th></tr></thead><tbody>${l.map(t=>`<tr data-row="${esc(t.id)}">${COLS.map(([k,,r])=>`<td class="${r?'r':k==='date'?'nw':''}">${cell(t,k)}${k==='extra'&&!planned(t,k)&&what(t.calc,rateOf(t))?`<small class="what">${esc(what(t.calc,rateOf(t)))}</small>`:''}</td>`).join('')}<td class="r"><button data-open="${esc(t.id)}">${_('Відкрити')}</button> <button data-tdel="${esc(t.id)}" title="${_('Видалити рейс')}" aria-label="${_('Видалити рейс')}">×</button></td></tr>`).join('')}</tbody><tfoot>${totals(l)}</tfoot></table></div>`;
 }
-/* Actual figures after the trip. Always profit = payment - cost:
-   a new cost or payment changes the profit, a new profit changes the cost. */
+/* Actual figures after the trip. Always profit = payment - cost.
+   A change goes on to the figures that depend on it: truck, distance > litres > fuel > cost > profit.
+   Figures the user has typed (t.fix) are not overwritten by that. */
 function redraw(t){ // in place, so that the cursor and a click on a button are not lost
   const row=document.querySelector(`[data-row="${CSS.escape(t.id)}"]`);if(!row)return;
   for(const k of EDIT){row.querySelector(`[data-cell=${k}]`).value=money(t,k);row.querySelector(`[data-plan=${k}]`).textContent=planned(t,k)}
+  if(planned(t,'extra'))row.querySelector('.what')?.remove();
+  for(const k of['driver','truck'])row.querySelector(`[data-text=${k}]`).textContent=t[k]||'—';
+  row.querySelector('[data-cell=date]').value=t.date;row.querySelector('[data-cell=way]').value=t.way;
   $('l-trips').querySelector('tfoot').innerHTML=totals(shown());
 }
-$('l-trips').addEventListener('focusin',e=>{if(e.target.dataset.cell)e.target.select()});
+function flow(t,from,rate,price){
+  const{fix}=t,step=['km','litres','fuel'].indexOf(from);
+  if(step<=0&&!fix.litres&&rate!==undefined)t.litres=t.km*rate/100;
+  if(step<=1&&!fix.fuel)t.fuel=t.litres*price;
+  if(!fix.cost)t.cost=t.fuel+t.extra;
+  t.profit=t.pay===null?null:t.pay-t.cost;
+}
+// Sorting and the filter follow the changes once the user leaves the table, not while they type
+let dirty=false,down=false;
+const settle=()=>setTimeout(()=>{if(dirty&&!down&&!$('l-trips').contains(document.activeElement))trips()},50);
+$('l-trips').addEventListener('pointerdown',()=>down=true);
+for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{if(down){down=false;settle()}});
+$('l-trips').addEventListener('focusout',settle);
+$('l-trips').addEventListener('focusin',e=>{if(EDIT.includes(e.target.dataset.cell))e.target.select()});
 $('l-trips').addEventListener('keydown',e=>{
-  const k=e.target.dataset.cell;if(!k)return;
-  if(e.key==='Enter')e.target.blur();
-  if(e.key==='Escape'){e.target.value=money(db.trips.find(x=>x.id===e.target.dataset.id),k);e.target.blur()}
+  const k=e.target.dataset.cell;if(!k||e.target.matches('select'))return;
+  if(e.key==='Enter'){e.preventDefault();e.target.blur()}
+  if(e.key==='Escape'){const t=db.trips.find(x=>x.id===e.target.dataset.id);e.target.value=EDIT.includes(k)?money(t,k):t[k];e.target.blur()}
 });
 $('l-trips').addEventListener('change',e=>{
   const{cell:k,id}=e.target.dataset;if(!k)return;
-  const t=db.trips.find(x=>x.id===id),raw=typed(e.target.value.trim()).replace(/[−–]/,'-'),minus=k==='profit'&&raw.startsWith('-'),n=num(minus?raw.slice(1):raw)*(minus?-1:1)*(cur==='eur'?rateOf(t):1);
-  const no=m=>{redraw(t);say(m)};
-  if(raw===''&&k!=='pay')return no(_('Впишіть число.'));
-  if(Number.isNaN(n))return no(_('Тут має бути число. Нічого не змінено.'));
-  if(typed(money(t,k)).replace(/\s/g,'')===raw.replace(/\s/g,''))return redraw(t);
-  const old={cost:t.cost,pay:t.pay,profit:t.profit,plan:t.plan},v={cost:t.cost,pay:t.pay,profit:t.profit};
-  if(k==='pay'&&raw==='')v.pay=v.profit=null;
+  const t=db.trips.find(x=>x.id===id),raw=e.target.value.trim(),old=structuredClone(t),no=m=>{redraw(t);say(m)};
+  let m;
+  // consumption and diesel price of this trip before the change
+  const price=t.litres?t.fuel/t.litres:val(t.calc?.price,rateOf(t))||0,rate=t.km?t.litres/t.km*100:truck(t.calc?.truck)?.rate;
+  t.fix??={cost:!!t.plan&&t.plan.cost!==t.cost};
+  const back=()=>{for(const x in t)delete t[x];Object.assign(t,old)};
+  if(k==='date'){
+    if(!/^20\d\d-/.test(raw)){if(!raw){back();no(_('Вкажіть дату рейсу.'))}return} // the year is still being typed
+    t.date=raw;m=_('Дату змінено.');
+  }else if(k==='way'){t.way=raw.replace(/\s+/g,' ');m=_('Маршрут у журналі змінено.')}
+  else if(k==='driver'){if(raw==='keep')return;t.driver=raw===''?'':db.drivers[raw].name;m=_('Водія змінено.')}
   else{
-    v[k]=n;
-    if(k==='profit'){if(v.pay===null)v.pay=v.cost+n;else v.cost=v.pay-n}
-    else v.profit=v.pay===null?null:v.pay-v.cost;
+    let n;
+    if(k!=='truck'){
+      const x=typed(raw).replace(/[−–]/,'-'),minus=k==='profit'&&x.startsWith('-');
+      if(typed(money(t,k)).replace(/\s/g,'')===x.replace(/\s/g,''))return redraw(t);
+      n=num(minus?x.slice(1):x)*(minus?-1:1)*(cur==='eur'&&SUMS.includes(k)?rateOf(t):1);
+      if(raw===''&&k!=='pay')return no(_('Впишіть число.'));
+      if(Number.isNaN(n))return no(_('Тут має бути число. Нічого не змінено.'));
+    }
+    t.plan={...Object.fromEntries(EDIT.map(x=>[x,t[x]])),...t.plan};
+    if(k==='truck'){
+      if(raw==='keep')return;
+      const c=db.trucks[raw];t.truck=c?truckName(c):'';if(t.calc&&c)t.calc.truck=c.id;
+      if(c)flow(t,'km',c.rate,price);m=c&&t.litres!==old.litres?_('Авто змінено, солярку й вартість перераховано за його розходом.'):_('Авто змінено.');
+    }else if(k==='pay'){t.pay=raw===''?null:n;t.profit=t.pay===null?null:t.pay-t.cost;m=_('Оплату змінено, прибуток перераховано.')}
+    else if(k==='profit'){
+      if(t.pay===null){t.pay=t.cost+n;m=_('Прибуток записано, оплату пораховано.')}else{t.cost=t.pay-n;t.fix.cost=true;m=_('Прибуток змінено, вартість перераховано.')}
+      t.profit=n;if(t.cost<0){back();return no(_('Прибуток не може бути більшим за оплату. Спочатку виправте оплату.'))}
+    }else{
+      t[k]=n;if(k!=='km')t.fix[k]=true;
+      if(k==='cost'){t.profit=t.pay===null?null:t.pay-n;m=_('Вартість змінено, прибуток перераховано.')}
+      else{flow(t,k,rate,price);m=t.cost!==old.cost?_('Вартість і прибуток перераховано.'):_('Зміну збережено.')}
+    }
+    if(t.fix.cost&&!['cost','pay','profit'].includes(k)&&Math.abs(t.fuel+t.extra-t.cost)>=1)m=_('Зміну збережено. Вартість лишилась така, як ви вписали.');
+    if(EDIT.every(x=>t.plan[x]===t[x])){delete t.plan;delete t.fix}
   }
-  if(v.cost<0)return no(_('Прибуток не може бути більшим за оплату. Спочатку виправте оплату.'));
-  Object.assign(t,v);t.plan??={cost:old.cost,pay:old.pay,profit:old.profit};
-  if(EDIT.every(x=>t.plan[x]===t[x]))delete t.plan;
-  keep();redraw(t);
-  say(k==='cost'?_('Вартість змінено, прибуток перераховано.'):k==='pay'?_('Оплату змінено, прибуток перераховано.'):old.pay===null?_('Прибуток записано, оплату пораховано.'):_('Прибуток змінено, вартість перераховано.'),()=>{Object.assign(t,old);if(!old.plan)delete t.plan;keep();redraw(t)});
+  dirty=true;keep();redraw(t);
+  say(m,()=>{back();keep();trips()});
 });
 let doomed;
 $('ask').addEventListener('close',()=>{
@@ -434,6 +483,7 @@ function units(){
   $('cur').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.value===cur));
 }
 $('cur').onclick=e=>{const b=e.target.closest('button');if(!b||b.value===cur)return;cur=b.value;try{localStorage.setItem(CUR,cur)}catch{}all();if(found.length){about();view.say(popup())}};
+// The lists of drivers and trucks are also used in the journal
 function all(){units();lists();trips();rates();fill()}
 // The route line was dragged from the point `at`: add a stop between the right neighbours
 function via(lat,lon,at){
