@@ -160,3 +160,4 @@ a{color:var(--acc)}
 .danger{background:var(--bad);border-color:var(--bad);color:#fff}
 #hint.run::before,.main.run::before{content:"";display:inline-block;width:13px;height:13px;margin-right:9px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
+.run{grid-column:1/-1}
