@@ -495,7 +495,7 @@ function via(lat,lon,at){
 view.start({via,click:onMap,drag:(i,lat,lon)=>onMap(lat,lon,i)});
 all();tab('way');show();
 if(broken)keep();else $('saved').textContent=_('Усе зберігається саме');
-fresh().then(ok=>{for(const t of db.trips)if(!t.eur){t.eur=eur();ok=true}if(ok){keep();units();rates();trips();fill();if(found.length)about()}});
+fresh().then(ok=>{let add=false;for(const t of db.trips)if(!t.eur){t.eur=eur();add=true}if(add)keep();if(ok||add){units();rates();trips();fill();if(found.length)about()}});
 onOutside(()=>{texts=stops().map(s=>s?.label||'');all()});
 rename(stops()).then(ok=>{if(ok){texts=stops().map((s,i)=>s?.label||texts[i]);keep();drawStops()}if(stops().every(Boolean)&&db.calc.km&&!found.length)build(true)});
 $('lang').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.value===lang);b.onclick=()=>b.value!==lang&&setLang(b.value)});
