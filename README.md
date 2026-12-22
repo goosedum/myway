@@ -12,6 +12,7 @@
 - **Comparison.** Fast, economical and other options side by side: kilometres, time, cost.
 - **Tolls.** Shows toll sections, borders and the approximate charge for each country.
 - **Trip calculation.** Diesel, empty run, tolls (with a tick box to leave them out), repairs and other costs, profit per kilometre.
+- **Consumption by load.** Each truck has its capacity and two figures, empty and full. The consumption of a trip lies between them in proportion to the cargo, and the empty run uses the empty one.
 - **Trucks and drivers.** Separate lists, with a driver assigned to each truck.
 - **Journal.** A table of confirmed trips that sorts by any column and filters by period, driver and truck. Every field can be corrected after the trip, with the truck and driver chosen from the lists.
 - **Along the way.** Customs offices, truck parking, truck fuel stations, height and weight limits.
@@ -24,7 +25,7 @@
 
 ## Where your data is kept
 
-Only in your browser, saved automatically after every change. There is no server and no sign-up, and your trips never reach this repository. Clearing the site's data in the browser deletes them. To move to another computer, use the file in the Rates section.
+Only in your browser, saved automatically after every change. There is no server and no sign-up, and your trips never reach this repository. Clearing the site's data in the browser deletes them, so keep a copy in a file: in Chrome and Edge the program can rewrite the chosen file after every change, in other browsers it reminds you to download one. The copy is set up in the Rates section, and the same file moves the data to another computer.
 
 To find a route, the coordinates of the stops and the truck's dimensions are sent to the open services listed below.
 
@@ -58,6 +59,7 @@ Then open http://localhost:8000.
 | `js/fuel.js` | diesel prices |
 | `js/lang.js` | language switch and English texts |
 | `js/store.js` | saving data |
+| `js/backup.js` | copy of the data in a file |
 | `data/bounds.json` | outlines of Belarus and the nearest Russian regions |
 | `scripts/prices.py` | daily update of prices and the exchange rate |
 | `scripts/places.py` | monthly update of customs, parking, fuel stations and limits |
