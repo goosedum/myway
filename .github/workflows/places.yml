@@ -14,7 +14,8 @@ jobs:
       matrix:
         include:
           - {part: east, countries: ukraine moldova romania}
-          - {part: baltic, countries: poland lithuania latvia estonia}
+          - {part: poland, countries: poland}
+          - {part: baltic, countries: lithuania latvia estonia}
           - {part: germany, countries: germany}
     steps: &collect
       - uses: actions/checkout@v4

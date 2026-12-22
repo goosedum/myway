@@ -4,7 +4,7 @@ loads only the squares a route passes through.
 
 places.py collect <name> <country>...   writes the rows of these countries to parts/<name>.json
 places.py merge                         joins parts/*.json into data/places"""
-import collections, json, math, pathlib, re, subprocess, sys
+import collections, datetime, json, math, pathlib, re, subprocess, sys
 OUT = pathlib.Path(__file__).parent.parent / 'data/places'
 TMP = pathlib.Path('/tmp/places'); TMP.mkdir(exist_ok=True)
 PARTS = pathlib.Path('parts')
@@ -43,12 +43,21 @@ def centre(g):
 def run(*a): subprocess.run(a, check=True)
 
 
+def download(country, to):
+    # The latest file can be missing for a while when the server replaces it, so older ones are tried too
+    names = ['latest'] + [f'{datetime.date.today() - datetime.timedelta(days=d):%y%m%d}' for d in (1, 2, 3)]
+    for n in names:
+        try: return run('curl', '-sSfL', '--retry', '4', '--retry-delay', '20', '--retry-connrefused', '-o', to, f'https://download.geofabrik.de/europe/{country}-{n}.osm.pbf')
+        except subprocess.CalledProcessError as e:
+            if n == names[-1]: raise
+
+
 def collect(name, countries):
     rows, failed = {}, []
     for c in countries:
         pbf, small, geo = TMP / 'a.pbf', TMP / 'b.pbf', TMP / 'c.geojsonseq'
         try:
-            run('curl', '-sSfL', '--retry', '5', '--retry-delay', '30', '--retry-all-errors', '-o', pbf, f'https://download.geofabrik.de/europe/{c}-latest.osm.pbf')
+            download(c, pbf)
             run('osmium', 'tags-filter', '-O', '-o', small, pbf, 'nwr/government=customs', 'nwr/office=customs', 'nwr/amenity=customs,parking,fuel', 'nwr/barrier=border_control',
                 'nwr/highway=services,rest_area', 'w/maxheight', 'w/maxweight')
             run('osmium', 'export', '-O', '-u', 'type_id', '-f', 'geojsonseq', '-x', 'print_record_separator=false', '-o', geo, small)
@@ -67,21 +76,23 @@ def collect(name, countries):
                 rows[i] = [k[0][0], round(lat, 4), round(lon, 4), k[1] if k[0] == 'limit' else label[:60]]; n[k[0]] += 1
         print(c, dict(n), flush=True)
         for p in (pbf, small, geo): p.unlink(missing_ok=True)
-    if failed: sys.exit(f'Failed: {failed}')  # nothing is published then, the site keeps the previous places
     PARTS.mkdir(exist_ok=True)
-    (PARTS / f'{name}.json').write_text(json.dumps(rows, ensure_ascii=False, separators=(',', ':')))
+    (PARTS / f'{name}.json').write_text(json.dumps({'rows': rows, 'failed': failed}, ensure_ascii=False, separators=(',', ':')))
 
 
 def merge():
-    cells, seen = collections.defaultdict(list), {}
-    for p in sorted(PARTS.glob('*.json')): seen.update(json.loads(p.read_text()))
+    cells, seen, failed = collections.defaultdict(list), {}, []
+    for p in sorted(PARTS.glob('*.json')): j = json.loads(p.read_text()); seen.update(j['rows']); failed += j['failed']
+    old = OUT / 'index.json'
+    if old.exists() and len(failed) > len(json.loads(old.read_text())['failed']):
+        print(f'Not collected: {failed}. The previous places stay'); return
     if len(seen) < 1000: sys.exit(f'Too few places: {len(seen)}')
     for r in seen.values(): cells[f'{math.floor(r[1] / 5) * 5}_{math.floor(r[2] / 5) * 5}'].append(r)
     OUT.mkdir(parents=True, exist_ok=True)
     for p in OUT.glob('*.json'): p.unlink()
     for k, l in cells.items():
         l.sort(key=lambda r: (r[0], r[1], r[2], str(r[3]))); (OUT / f'{k}.json').write_text(json.dumps(l, ensure_ascii=False, separators=(',', ':')))
-    (OUT / 'index.json').write_text(json.dumps({'cells': sorted(cells)}))
+    (OUT / 'index.json').write_text(json.dumps({'cells': sorted(cells), 'failed': failed}))
     print({k: len(v) for k, v in cells.items()})
 
 
