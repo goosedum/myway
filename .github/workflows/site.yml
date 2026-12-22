@@ -8,7 +8,7 @@ concurrency: {group: site}
 jobs:
   site:
     runs-on: ubuntu-latest
-    environment: {name: github-pages, url: '${{ steps.deploy.outputs.page_url }}'}
+    environment: {name: github-pages, url: '${{ steps.deploy.outputs.page_url || steps.again.outputs.page_url }}'}
     steps:
       - uses: actions/checkout@v4
       - name: Update diesel prices and the euro rate
@@ -29,6 +29,13 @@ jobs:
           cp -r index.html style.css sw.js manifest.webmanifest cities.txt js data fonts icons vendor _site/
       - uses: actions/upload-pages-artifact@v3
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # GitHub sometimes does not see the archive uploaded a second ago
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - id: again
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - name: Report a failed price update
         if: always() && steps.prices.outcome == 'failure'
