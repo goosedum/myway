@@ -82,6 +82,23 @@
   <section id="v-rates" class="page" hidden><header><h1>Тарифи</h1></header><div class="card" id="l-rates"></div></section>
 </main>
 <dialog id="dlg" aria-labelledby="dlgT"><form id="form" novalidate><h2 id="dlgT"></h2><div id="fields" class="g2"></div><p id="ferr" role="alert"></p><div class="act"><button type="button" id="cancel">Скасувати</button><button class="main">Зберегти</button></div></form></dialog>
+<dialog id="costs" aria-labelledby="costsT">
+  <header><div><h2 id="costsT">Витрати</h2><p id="costsWho" class="mut"></p></div><button type="button" class="main" id="addCost">Додати витрату</button></header>
+  <form id="cost" autocomplete="off" novalidate hidden>
+    <div class="three"><label>Дата<input id="c-date" type="date"></label><label>Назва<input id="c-name" maxlength="80" list="c-names"></label><label data-m="Ціна, грн">Ціна, грн<input id="c-sum" inputmode="decimal"></label></div>
+    <datalist id="c-names"></datalist>
+    <div id="c-usual" role="group" aria-label="Часті ремонти"></div>
+    <p id="c-err" role="alert"></p>
+    <div class="act"><button type="button" id="c-no">Скасувати</button><button class="main">Зберегти</button></div>
+  </form>
+  <div id="c-filter" role="group" aria-label="Відбір витрат">
+    <label>Період<select id="c-span"><option value="all">Весь час</option><option value="month">Цей місяць</option><option value="last">Минулий місяць</option><option value="year">Цей рік</option><option value="own">Свої дати</option></select></label>
+    <label>З дати<input id="c-from" type="date"></label>
+    <label>По дату<input id="c-to" type="date"></label>
+  </div>
+  <div id="c-list"></div>
+  <div class="act"><p id="c-total"></p><button type="button" id="costsX">Закрити</button></div>
+</dialog>
 <dialog id="ask" aria-labelledby="askT"><form method="dialog"><h2 id="askT"></h2><p id="askWhat"></p><div class="act"><button value="no" autofocus>Скасувати</button><button class="danger" value="yes">Видалити</button></div></form></dialog>
 <dialog id="doc" aria-labelledby="docT"><form id="docForm" autocomplete="off" novalidate><h2 id="docT"></h2><p id="docWhat"></p><label><span id="docL"></span><input id="ttn" maxlength="60" aria-describedby="docErr"></label><p id="docErr" role="alert"></p><div class="act"><button type="button" class="link" id="skip"></button><button type="button" id="docNo">Скасувати</button><button class="main">Підтвердити</button></div></form></dialog>
 <div id="tip" role="tooltip" popover="manual"></div>

@@ -11,10 +11,11 @@
 - **Never through Russia or Belarus.** Such ways are dropped, and the route goes round them.
 - **Comparison.** Fast, economical and other options side by side: kilometres, time, cost.
 - **Tolls.** Shows toll sections, borders and the approximate charge for each country.
-- **Trip calculation.** Diesel, empty run, tolls (with a tick box to leave them out), repairs and other costs, profit per kilometre.
+- **Trip calculation.** Diesel, empty run, tolls (with a tick box to leave them out), parking, vignettes and other costs, profit per kilometre.
 - **Driver's pay.** A percentage of the payment plus a sum for each day from loading to unloading: from the 16th to the 24th is 8 days, a trip within one day is 1. The profit is shown after it. The terms are set in the Rates section, and a confirmed trip keeps the ones it was counted with.
 - **Consumption by load.** Each truck has its capacity and two figures, empty and full. The consumption of a trip lies between them in proportion to the cargo, and the empty run uses the empty one.
 - **Trucks and drivers.** Separate lists, with a driver assigned to each truck.
+- **Truck expenses.** Repairs and other expenses of each truck: date, name, price. The most frequent repairs are picked with one click. The list is narrowed to a period, sorted by date or price, and shows the total. These expenses are not counted in the profit of trips.
 - **Journal.** A table of confirmed trips that sorts by any column and filters by period, driver and truck. Every field can be corrected after the trip, with the truck and driver chosen from the lists. Trips without a driver are marked in red.
 - **Customers.** A trip is tied to a customer, chosen or added right in the route form or in the journal. Each customer unfolds into its trips with three ticks: our documents sent, theirs sent, trip paid. A tick for documents asks for the tracking number of the parcel. A trip glows yellow until all three are set, then green, and three days later it moves to the customer's archive. The journal shows the same light and whether the trip is paid, and buttons lead from the customer to the trip and back.
 - **Along the way.** Customs offices, truck parking, truck fuel stations, height and weight limits. In Italy, Spain and Portugal truck stations are rarely marked on the map, so ordinary ones right by the road are shown too, with a warning.
@@ -58,6 +59,8 @@ Then open http://localhost:8000.
 |---|---|
 | `js/app.js` | screens, calculations, journal |
 | `js/customers.js` | customers, documents and payment of trips, archive |
+| `js/costs.js` | expenses of a truck |
+| `js/money.js` | currency, sums, highest figures |
 | `js/geo.js` | city search, routes, markers |
 | `js/map.js` | map |
 | `js/tolls.js` | toll rules and rates |

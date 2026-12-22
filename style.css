@@ -190,6 +190,16 @@ a{color:var(--acc)}
 .lit>td{background:var(--soft)}.lit>td:first-child{box-shadow:inset 4px 0 var(--acc)}
 @media(prefers-reduced-motion:no-preference){.lit>td{animation:lit .7s 3}}
 @keyframes lit{50%{background:#a9dcc9}}
+/* Expenses of a truck. The height does not follow the list, so the window does not jump */
+#costs{width:min(800px,calc(100vw - 32px));height:min(660px,calc(100vh - 32px));max-height:none;overflow:hidden}#costs[open]{display:flex;flex-direction:column;gap:16px}
+#costs header{display:flex;justify-content:space-between;align-items:start;gap:16px;min-height:44px}
+#cost{gap:12px;padding:14px 16px 16px;border-radius:14px;background:var(--bg)}#c-err{color:var(--bad);font-size:14px}#c-err:empty{display:none}
+.three{display:grid;grid-template-columns:158px minmax(0,1fr) 140px;gap:12px}
+#c-usual{display:flex;flex-wrap:wrap;gap:6px}#c-usual button{min-height:32px;padding:0 12px;font-size:13.5px}
+#c-filter{display:grid;grid-template-columns:repeat(3,170px);gap:12px}
+#c-list{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:12px}
+#c-list td{padding:7px 14px;overflow-wrap:anywhere}#c-list th{position:sticky;top:0;z-index:1;padding:0;background:var(--bg)}#c-list th button{width:100%;min-height:40px;padding:0 14px;border:0;border-radius:0;background:none;font-size:13px;text-align:inherit}#c-list [aria-sort$=ending] button{color:var(--acc)}
+#costs>.act{align-items:center;min-height:42px}#c-total{margin-right:auto;font-size:16px}#c-total b{font-size:20px;font-weight:800}#c-total small{margin-left:10px;color:var(--mut);font-size:14px}
 /* Customers: a row for each, unfolding into the trips */
 #l-customers{padding:0}
 .firms{table-layout:fixed;min-width:980px}.firms td{overflow-wrap:anywhere}.firms small{display:block;color:var(--mut);font-size:12.5px;font-weight:500}

@@ -6,8 +6,14 @@ export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,
 export const num=s=>{const t=String(s??'').replace(/\s/g,'').replace(',','.');if(!t)return 0;return /^\d*\.?\d+$|^\d+\.$/.test(t)?Number(t):NaN};
 // In English a comma separates thousands ("90,000"); drop it before the text is saved
 export const typed=s=>lang==='en'&&/^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(String(s).trim())?String(s).replace(/,/g,''):s;
+// A stored number as it is typed: with a comma in Ukrainian, with a point in English
+export const dot=x=>lang==='en'?String(x??'').replace(',','.'):String(x??'').replace('.',',');
 export const fmt=(n,d=0)=>n.toLocaleString(lang==='en'?'en-GB':'uk-UA',{maximumFractionDigits:d});
 export const hm=s=>{const m=Math.round(s/60),h=Math.floor(m/60);return h?h+` ${_('год')}`+(m%60?' '+m%60+` ${_('хв')}`:''):m+` ${_('хв')}`};
+// Periods of the filters: the first and the last day
+const day=(y,m,d)=>today(new Date(y,m,d));
+export const SPAN={all:()=>['',''],month:()=>{const n=new Date();return[day(n.getFullYear(),n.getMonth(),1),day(n.getFullYear(),n.getMonth()+1,0)]},last:()=>{const n=new Date();return[day(n.getFullYear(),n.getMonth()-1,1),day(n.getFullYear(),n.getMonth(),0)]},year:()=>{const y=new Date().getFullYear();return[day(y,0,1),day(y,11,31)]}};
+export const spanOf=(from,to)=>Object.keys(SPAN).find(k=>{const[a,b]=SPAN[k]();return a===from&&b===to})||'own';
 // Days of a trip: the difference between the dates of loading and unloading, 1 for a trip within one day.
 // null: a date is missing, NaN: unloading is before loading
 export const dated=s=>/^20\d\d-\d\d-\d\d$/.test(s||'');
