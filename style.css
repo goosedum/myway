@@ -111,10 +111,10 @@ nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-wi
 .maplibregl-popup-content b{font-size:18px;font-weight:800}
 .maplibregl-popup-close-button{min-height:26px;border:0;background:none;padding:0 8px}
 #result{padding:20px 24px;display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2fr);gap:20px 32px;align-items:start}
-#result .big{font-size:38px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+#result .big{font-size:38px;overflow-wrap:anywhere;line-height:1.1;font-weight:800;letter-spacing:-.02em}
 #result .loss{color:var(--bad)}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px 24px;margin:0}
-.kv dt{color:var(--mut);font-size:13px}.kv dd{margin:0;font-weight:700;font-size:16px}.kv small{display:block;font-weight:500;font-size:13px;line-height:1.35;color:var(--mut)}.kv .warn{color:var(--bad)}.wage{margin-top:12px}.wage dd{font-size:20px;line-height:1.35}
+.kv dt{color:var(--mut);font-size:13px}.kv dd{margin:0;overflow-wrap:anywhere;font-weight:700;font-size:16px}.kv small{display:block;font-weight:500;font-size:13px;line-height:1.35;color:var(--mut)}.kv .warn{color:var(--bad)}.wage{margin-top:12px}.wage dd{font-size:20px;line-height:1.35}
 .conf{display:flex;flex-wrap:wrap;gap:10px;align-items:end;grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px}
 .conf .mut{flex:1 1 240px}
 #along{padding:20px 24px;display:grid;gap:14px}
@@ -163,7 +163,7 @@ a{color:var(--acc)}
 .sheet td{padding:5px 4px!important;vertical-align:top}.sheet td:last-child{vertical-align:middle}
 .sheet td :is(input,select,textarea){width:100%!important;min-height:34px;margin:0!important;padding:5px 6px;border-color:transparent;border-radius:7px;background:transparent;font-variant-numeric:tabular-nums}
 .sheet td.r input{text-align:right;min-width:52px}.sheet td:nth-child(5) input{min-width:34px}.sheet td:nth-child(n+8).r input{min-width:64px}
-@supports(field-sizing:content){.sheet td.r input{field-sizing:content;width:auto!important;min-width:100%!important;max-width:120px}}
+@supports(field-sizing:content){.sheet td.r input{field-sizing:content;width:auto!important;min-width:100%!important;max-width:150px}}
 .when{display:flex}.sheet td .when input{padding:5px 2px;min-height:30px}.sheet .when [type=date]{width:97px!important}.sheet .when [type=time]{width:auto!important}.sheet td input.bad{border-color:var(--bad)!important;color:var(--bad)}.sheet td textarea{resize:none;line-height:1.35;display:block;field-sizing:content}
 .pick{position:relative;min-height:34px;padding:5px 15px 5px 5px;border:1px solid transparent;border-radius:7px;line-height:1.35}
 .pick::after{content:"▾";position:absolute;right:4px;top:6px;color:var(--mut);font-size:12px}
