@@ -145,15 +145,26 @@ async function more(){
 }
 
 /* ---------- below the map ---------- */
+// Equal places close to each other become one line: "299–302 km, weight up to 3.5 t (places: 7)".
+// Toll sections stay as they are, each has its own length
+const NEAR=5; // km between two neighbours
+function fold(list){
+  const out=[],last=new Map();
+  for(const x of list){
+    const id=x.k+x.t,o=x.k!=='toll'&&last.get(id);
+    if(o&&x.km-o.to<=NEAR){o.to=x.km;o.n++}else{const y={...x,to:x.km,n:1};out.push(y);last.set(id,y)}
+  }
+  return out;
+}
 function about(){
   const v=variant();$('along').hidden=!v;if(!v)return;
   const k=car().euro;
-  const list=v.runs.map(([a,b])=>({km:v.cum[a],k:'toll',t:`${_('Платна ділянка, близько')} ${fmt(v.cum[b]-v.cum[a])} ${_('км')}`})).filter((x,i)=>v.cum[v.runs[i][1]]-x.km>=1).concat(v.marks,pois.filter(p=>p.k==='customs'||p.k==='limit')).sort((a,b)=>a.km-b.km),rows=db.set.hideTolls?list.filter(x=>x.k!=='toll'):list;
+  const list=v.runs.map(([a,b])=>({km:v.cum[a],k:'toll',t:`${_('Платна ділянка, близько')} ${fmt(v.cum[b]-v.cum[a])} ${_('км')}`})).filter((x,i)=>v.cum[v.runs[i][1]]-x.km>=1).concat(v.marks,pois.filter(p=>p.k==='customs'||p.k==='limit')).sort((a,b)=>a.km-b.km),rows=fold(db.set.hideTolls?list.filter(x=>x.k!=='toll'):list);
   $('along').innerHTML=`<h2>${_('Країни й платні дороги')}</h2>${v.rough?`<p class="warn">${_('Сервіс маршрутів для вантажівок зараз не приймає запити з вашої мережі, тому показано дорогу для легковика. Заборони для фур не враховано, країни й плату за дороги визначено приблизно. Розрахуйте маршрут ще раз за 15 хвилин або пізніше.')}</p>`:''}${v.outskirts?`<p>${_('В одному з міст вантажівці не можна до центру, тому маршрут веде до найближчої дозволеної дороги.')}</p>`:''}${v.traced?'':`<p class="warn">${_('Частину країн і платних доріг визначити не вдалося. Розрахуйте маршрут ще раз.')}</p>`}
   <div class="scroll"><table><thead><tr><th>${_('Країна')}</th><th class="r">${_('Відстань')}</th><th class="r">${_('Платні дороги')}</th><th class="r">${_('Плата')}</th><th>${_('Як платити')}</th></tr></thead><tbody>${Object.entries(v.by).filter(([,x])=>x.km>=.5).map(([c,x])=>{const l=x.main+x.other,s=(x.main*num(rate(c,true,k,db.set))+x.other*num(rate(c,false,k,db.set)))*eur(),R=RULES[c];const P=R?.pass?.[k];return`<tr><td class="nw">${esc(land(c))}</td><td class="r">${fmt(x.km)} ${_('км')}</td><td class="r">${l>=1?fmt(l)+` ${_('км')}`:'—'}</td><td class="r">${s?uah(s):'—'}</td><td>${R?esc(R.t)+(!R.pass?'':P?` ${_('Євро')} ${k}: ${P[0]} € ${_('за добу')}, ${P[1]} € ${_('за тиждень.')} <button type="button" class="link" data-pass="${c}">${_('Додати добову до витрат')}</button>`:' '+_('Ціну для вашого класу Євро дивіться на сайті.'))+(R.u?` <a href="${R.u}" target="_blank" rel="noopener">${_('Докладніше')}</a>`:''):c==='UA'?'':_('Перевірте правила для вантажівок у цій країні.')}</td></tr>`}).join('')}</tbody></table></div>
   <p class="mut">${_('Плата за дороги приблизна: кілометри помножені на ставку для')} ${k>=5?_('Євро 5–6'):_('Євро 5–6 (для старших класів тариф вищий)')}${_(', 40 т і 5 осей. Ставки можна змінити в розділі')} <a href="#rates">${_('Тарифи')}</a>${_('. Час рахується для швидкості до 80 км/год, без відпочинку водія, заторів і черг на кордоні.')}</p>
   <p class="mut">${_('Лінію маршруту на карті можна перетягнути мишею на іншу дорогу.')}</p>
-  ${list.length?`<div class="head"><h2>${_('Що на маршруті')}</h2><label class="check"><input type="checkbox" id="listTolls"${db.set.hideTolls?'':' checked'}><span>${_('Показувати платні дороги')}</span></label></div>${rows.length?'':`<p class="mut">${_('Крім платних доріг, на маршруті нічого не позначено.')}</p>`}<div class="scroll"><table><tbody>${rows.map(x=>`<tr><td class="nw">${fmt(x.km)} ${_('км')}</td><td>${view.KINDS[x.k].n}</td><td>${esc(x.t)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${list.length?`<div class="head"><h2>${_('Що на маршруті')}</h2><label class="check"><input type="checkbox" id="listTolls"${db.set.hideTolls?'':' checked'}><span>${_('Показувати платні дороги')}</span></label></div>${rows.length?'':`<p class="mut">${_('Крім платних доріг, на маршруті нічого не позначено.')}</p>`}<div class="scroll"><table><tbody>${rows.map(x=>`<tr><td class="nw">${fmt(x.km)}${fmt(x.to)===fmt(x.km)?'':'–'+fmt(x.to)} ${_('км')}</td><td>${view.KINDS[x.k].n}</td><td>${esc(x.t)}${x.n>1?` <span class="mut nw">(${_('місць:')} ${x.n})</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
   <p class="mut">${_('Дані з OpenStreetMap і GeoNames. Закриті дороги й пункти пропуску можуть показуватись як відкриті.')}</p>`;
 }
 // Toll roads often fill the whole list, so they can be left out of it. The choice is kept for the next routes

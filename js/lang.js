@@ -261,6 +261,7 @@ const EN={
  "Сама ставиться середня ціна в країні, де точка А. Якщо заправляєтесь за іншою ціною, впишіть свою.": "Set to the average price in the country of point A. If you pay a different price, enter your own.",
  "Враховувати платні дороги": "Include toll roads",
  "Показувати платні дороги": "Show toll roads",
+ "місць:": "places:",
  "Крім платних доріг, на маршруті нічого не позначено.": "Nothing but toll roads is marked on this route.",
  "не враховано": "not included",
  "Платні дороги зараз не враховуються. Щоб додати їх до вартості, поставте галочку на вкладці «Маршрут».": "Tolls are not included now. To add them to the cost, tick the box on the Route tab.",
