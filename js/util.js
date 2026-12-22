@@ -8,6 +8,11 @@ export const num=s=>{const t=String(s??'').replace(/\s/g,'').replace(',','.');if
 export const typed=s=>lang==='en'&&/^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(String(s).trim())?String(s).replace(/,/g,''):s;
 export const fmt=(n,d=0)=>n.toLocaleString(lang==='en'?'en-GB':'uk-UA',{maximumFractionDigits:d});
 export const hm=s=>{const m=Math.round(s/60),h=Math.floor(m/60);return h?h+` ${_('год')}`+(m%60?' '+m%60+` ${_('хв')}`:''):m+` ${_('хв')}`};
+// Days of a trip from loading to unloading, both of them count. null: a date is missing, NaN: unloading is before loading
+export const dated=s=>/^20\d\d-\d\d-\d\d$/.test(s||'');
+export const dayCount=(a,at,b,bt)=>{if(!dated(a)||!dated(b))return null;const n=(Date.parse(b)-Date.parse(a))/864e5+1;return n<1||n===1&&at&&bt&&bt<at?NaN:n};
+const plural=new Intl.PluralRules(lang==='en'?'en':'uk');
+export const inDays=n=>`${fmt(n,1)} ${{one:_('день'),few:_('дні'),many:_('днів'),other:_('дня')}[plural.select(n)]}`;
 const lands=new Intl.DisplayNames([lang],{type:'region'});
 export const land=c=>{try{return lands.of(c)}catch{return c||'?'}};
 export const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};

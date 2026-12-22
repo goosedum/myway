@@ -23,7 +23,7 @@
 </aside>
 <main>
   <section id="v-route">
-    <form id="panel" class="card" autocomplete="off">
+    <form id="panel" class="card" autocomplete="off" novalidate>
       <div class="tabs" role="tablist"><button type="button" role="tab" id="t-way" aria-controls="p-way">Маршрут</button><button type="button" role="tab" id="t-extra" aria-controls="p-extra">Додаткові витрати<span id="extraN"></span></button></div>
       <div class="body">
         <div id="p-way" role="tabpanel">
@@ -34,6 +34,8 @@
           <select id="truck" aria-label="Машина"></select>
           <p id="truckInfo" class="mut"></p>
           <div class="g2">
+            <div><div class="cap"><label for="loadDay">Завантаження <i class="tip" data-h="load"></i></label></div><div class="pair"><input id="loadDay" data-c type="date" aria-label="Дата завантаження"><input id="loadTime" data-c type="time" aria-label="Година завантаження"></div></div>
+            <div><div class="cap"><label for="unloadDay">Вивантаження</label><small id="dayN" role="status"></small></div><div class="pair"><input id="unloadDay" data-c type="date" aria-label="Дата вивантаження"><input id="unloadTime" data-c type="time" aria-label="Година вивантаження"></div></div>
             <label>Відстань, км<input id="km" data-c inputmode="decimal"></label>
             <label>Вага вантажу, т <i class="tip" data-h="cargo"></i><input id="cargo" data-c inputmode="decimal"></label>
             <label>Порожній пробіг, км <i class="tip" data-h="empty"></i><input id="empty" data-c inputmode="decimal" placeholder="0"></label>
