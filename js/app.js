@@ -214,7 +214,7 @@ $('along').addEventListener('click',e=>{
   const x={name:`${_('Віньєтка')}: ${land(c)}`,sum:p[0]+'€'},redo=()=>{keep();drawExtras();result()};db.calc.extras.push(x);redo();
   say(`${x.name}, ${p[0]} €. ${_('Записано в додаткові витрати.')}`,()=>{db.calc.extras=db.calc.extras.filter(o=>o!==x);redo()});
 });
-const layerNote=()=>view.note(poiState==='load'?_('Шукаємо митниці, стоянки й заправки…'):poiState==='fail'?_('Митниці, стоянки, заправки й обмеження не завантажились. Оновіть сторінку.'):'');
+const layerNote=()=>view.note(poiState==='load'?_('Шукаємо митниці, стоянки й заправки…'):poiState==='fail'?_('Митниці, стоянки, заправки й обмеження не завантажились. Оновіть сторінку.'):pois.some(p=>p.plain)?_('Світлі кружечки: звичайні заправки. Перевірте, чи заїде туди фура.'):'');
 
 /* ---------- stops ---------- */
 const stops=()=>db.calc.stops;

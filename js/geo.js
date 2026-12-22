@@ -378,7 +378,9 @@ export function segDist(p,a,b){
 }
 // Truck places and limits come with the site: data/places is rebuilt monthly by .github/workflows/places.yml
 const cells=new Map(),getCell=k=>{if(!cells.has(k))cells.set(k,getJSON(`data/places/${k}.json`,{},30000).catch(e=>{cells.delete(k);throw e}));return cells.get(k)};
-const PLACE={c:['customs',3,()=>_('Митниця')],p:['parking',1.5,()=>_('Стоянка для вантажівок')],f:['fuel',1.5,()=>_('Заправка для вантажівок')],l:['limit',.02]};
+const PLACE={c:['customs',3,()=>_('Митниця')],p:['parking',1.5,()=>_('Стоянка для вантажівок')],f:['fuel',1.5,()=>_('Заправка для вантажівок')],l:['limit',.02],g:['fuel',.3]};
+// g: ordinary fuel stations, collected where those for trucks are rarely marked. Only the ones right by the road are shown
+
 export async function places(r,car){
   const have=new Set((await getCell('index')).cells),need=new Set(),STEP=.05,grid=new Map(),line=[];
   // Points of the route in a grid of about 5 km, to compare each place only with the road next to it
@@ -389,7 +391,7 @@ export async function places(r,car){
   }
   const out=[];
   for(const cell of await Promise.all([...need].filter(k=>have.has(k)).map(getCell)))for(const[c,lat,lon,v]of cell){
-    const[k,max,name]=PLACE[c],at=[lon,lat],gy=Math.floor(lat/STEP),gx=Math.floor(lon/STEP);let m=1e9,i=0;
+    if(!PLACE[c])continue;const[k,max,name]=PLACE[c],at=[lon,lat],gy=Math.floor(lat/STEP),gx=Math.floor(lon/STEP);let m=1e9,i=0;
     for(let y=gy-1;y<=gy+1;y++)for(let x=gx-1;x<=gx+1;x++)for(const n of grid.get(y+'_'+x)||[]){const d=segDist(at,r.pts[n-1],r.pts[n]);if(d<m){m=d;i=n}}
     if(m>max)continue;
     let t=v||name?.();
@@ -397,8 +399,9 @@ export async function places(r,car){
       const[h,w]=v,x=[];if(h&&h<=car.height+.3)x.push(`${_('висота до')} ${fmt(h,2)} ${_('м')}`);if(w&&w<car.weight)x.push(`${_('маса до')} ${fmt(w,1)} ${_('т')}`);
       if(!x.length)continue;t=`${_('Обмеження:')} `+x.join(', ');
     }
+    if(c==='g')t=(v?v+'. ':'')+_('Звичайна заправка: перевірте, чи заїде фура.');
     if(out.some(o=>o.k===k&&dist(o.at,at)<(k==='customs'?1:.3)))continue;
-    out.push({k,at,km:r.cum[i],t});
+    out.push({k,at,km:r.cum[i],t,...(c==='g'?{plain:true}:{})});
   }
   return out.sort((a,b)=>a.km-b.km);
 }

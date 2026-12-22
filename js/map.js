@@ -49,8 +49,8 @@ export function stops(l){
 }
 export function marks(l){
   lastMarks=l;if(!map)return;pins.forEach(m=>m.remove());pins=[];
-  for(const p of l){if(!on[p.k])continue;const b=document.createElement('button');b.type='button';b.className='pin';b.style.background=KINDS[p.k].c;b.setAttribute('aria-label',p.t);
-    pins.push(new maplibregl.Marker({element:b}).setLngLat(p.at).setPopup(new maplibregl.Popup({offset:10}).setHTML(`${esc(p.t)}<br><span class="mut">${KINDS[p.k].n}, ${fmt(p.km)} ${_('км від початку')}</span>`)).addTo(map))}
+  for(const p of l){if(!on[p.k])continue;const b=document.createElement('button');b.type='button';b.className='pin';b.style.background=KINDS[p.k].c;b.setAttribute('aria-label',p.t);if(p.plain){b.classList.add('plain');b.style.color=KINDS[p.k].c}
+    pins.push(new maplibregl.Marker({element:b}).setLngLat(p.at).setPopup(new maplibregl.Popup({offset:10}).setHTML(`${esc(p.t)}<br><span class="mut">${p.plain?'':KINDS[p.k].n+', '}${fmt(p.km)} ${_('км від початку')}</span>`)).addTo(map))}
 }
 const geo=c=>({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:c}});
 export function clear(){

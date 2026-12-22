@@ -1,7 +1,8 @@
 #!/bin/bash
-# Used by places.yml: joins the collected parts, commits them and publishes the site
+# Used by places.yml: joins the collected parts, commits them and publishes the site.
+# With `add` the parts are added to the places already there
 set -e
-python scripts/places.py merge
+python scripts/places.py "${1:-merge}"
 git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 git add data/places

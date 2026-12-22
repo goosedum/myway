@@ -291,6 +291,8 @@ const EN={
  "Об'єднувати сусідні рядки": "Join neighbouring lines",
  "Платні ділянки, разом близько": "Toll sections, about",
  "ділянок:": "sections:",
+ "Звичайна заправка: перевірте, чи заїде фура.": "An ordinary station: check that a truck can get in.",
+ "Світлі кружечки: звичайні заправки. Перевірте, чи заїде туди фура.": "Light circles are ordinary fuel stations. Check that a truck can get in.",
  "місць:": "places:",
  "не враховано": "not included",
  "Платні дороги зараз не враховуються. Щоб додати їх до вартості, поставте галочку на вкладці «Маршрут».": "Tolls are not included now. To add them to the cost, tick the box on the Route tab.",

@@ -3,12 +3,15 @@ truck fuel stations, height and weight limits. One file per 5x5 degree square, s
 loads only the squares a route passes through.
 
 places.py collect <name> <country>...   writes the rows of these countries to parts/<name>.json
-places.py merge                         joins parts/*.json into data/places"""
+places.py merge                         joins parts/*.json into data/places
+places.py add                           adds parts/*.json to the places already there"""
 import collections, datetime, json, math, pathlib, re, subprocess, sys
 OUT = pathlib.Path(__file__).parent.parent / 'data/places'
 TMP = pathlib.Path('/tmp/places'); TMP.mkdir(exist_ok=True)
 PARTS = pathlib.Path('parts')
 HGV = {'yes', 'designated', 'only'}
+# Truck fuel stations are rarely marked here, so ordinary ones are taken too, and the site shows them with a warning
+ORDINARY = {'italy', 'spain', 'portugal'}
 ROADS = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link'}
 
 
@@ -17,13 +20,14 @@ def metres(v):
     return float(m[1].replace(',', '.')) if m else None
 
 
-def kind(g):
+def kind(g, country=''):
     """Type of the place and its value, or None if it is not needed"""
     if g.get('government') == 'customs' or g.get('office') == 'customs' or g.get('amenity') == 'customs': return 'customs', None
     if g.get('barrier') == 'border_control': return 'customs', None
     if g.get('amenity') == 'parking' and (g.get('hgv') in HGV or g.get('parking') == 'truck'): return 'parking', None
     if g.get('highway') in ('services', 'rest_area') and g.get('hgv') != 'no': return 'parking', None
     if g.get('amenity') == 'fuel' and (g.get('hgv') in HGV or g.get('fuel:HGV_diesel') == 'yes'): return 'fuel', None
+    if country in ORDINARY and g.get('amenity') == 'fuel' and g.get('hgv') != 'no' and g.get('fuel:diesel') != 'no' and g.get('access') not in ('private', 'no'): return 'general', None
     if g.get('highway') in ROADS:
         h, w = metres(g.get('maxheight')), metres(g.get('maxweight'))
         if h and h < 4.8 or w and w < 44: return 'limit', [h or 0, w or 0]
@@ -66,7 +70,7 @@ def collect(name, countries):
         n = collections.Counter()
         with open(geo, encoding='utf-8') as f:
             for line in f:
-                o = json.loads(line); g = o['properties']; k = kind(g)
+                o = json.loads(line); g = o['properties']; k = kind(g, c)
                 if not k: continue
                 # an area comes out both as a line and as a polygon
                 i = o['id'].lstrip('nw'); i = f'w{int(i[1:]) // 2}' if i[0] == 'a' and int(i[1:]) % 2 == 0 else o['id']
@@ -87,7 +91,26 @@ def merge():
     if old.exists() and len(failed) > len(json.loads(old.read_text())['failed']):
         print(f'Not collected: {failed}. The previous places stay'); return
     if len(seen) < 1000: sys.exit(f'Too few places: {len(seen)}')
-    for r in seen.values(): cells[f'{math.floor(r[1] / 5) * 5}_{math.floor(r[2] / 5) * 5}'].append(r)
+    for r in seen.values(): cells[cell(r)].append(r)
+    save(cells, failed)
+
+
+def add():
+    cells, failed = collections.defaultdict(list), []
+    for p in OUT.glob('*_*.json'): cells[p.stem] = json.loads(p.read_text())
+    have, n = {tuple(r[:3]) for l in cells.values() for r in l}, 0
+    for p in sorted(PARTS.glob('*.json')):
+        j = json.loads(p.read_text()); failed += j['failed']
+        for r in j['rows'].values():
+            if tuple(r[:3]) not in have: have.add(tuple(r[:3])); cells[cell(r)].append(r); n += 1
+    if failed: sys.exit(f'Not collected: {failed}')
+    print('added', n); save(cells, json.loads((OUT / 'index.json').read_text())['failed'])
+
+
+def cell(r): return f'{math.floor(r[1] / 5) * 5}_{math.floor(r[2] / 5) * 5}'
+
+
+def save(cells, failed):
     OUT.mkdir(parents=True, exist_ok=True)
     for p in OUT.glob('*.json'): p.unlink()
     for k, l in cells.items():
@@ -97,4 +120,5 @@ def merge():
 
 
 if sys.argv[1] == 'merge': merge()
+elif sys.argv[1] == 'add': add()
 else: collect(sys.argv[2], sys.argv[3:])

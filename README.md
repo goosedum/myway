@@ -15,7 +15,7 @@
 - **Consumption by load.** Each truck has its capacity and two figures, empty and full. The consumption of a trip lies between them in proportion to the cargo, and the empty run uses the empty one.
 - **Trucks and drivers.** Separate lists, with a driver assigned to each truck.
 - **Journal.** A table of confirmed trips that sorts by any column and filters by period, driver and truck. Every field can be corrected after the trip, with the truck and driver chosen from the lists.
-- **Along the way.** Customs offices, truck parking, truck fuel stations, height and weight limits.
+- **Along the way.** Customs offices, truck parking, truck fuel stations, height and weight limits. In Italy, Spain and Portugal truck stations are rarely marked on the map, so ordinary ones right by the road are shown too, with a warning.
 - **Diesel prices.** The average price of the country where the trip starts is filled in by itself and can be changed. Prices by European country, with the National Bank of Ukraine euro rate.
 - **Two languages, two currencies.** Ukrainian and English, hryvnia and euro, switched at the bottom of the side menu.
 

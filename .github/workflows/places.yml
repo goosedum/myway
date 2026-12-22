@@ -2,11 +2,14 @@ name: Truck places
 on:
   schedule: [{cron: '20 3 5 * *'}]
   workflow_dispatch:
+    inputs:
+      countries: {description: 'Add only these countries, for example ["italy","spain"]. Empty: collect everything anew', default: ''}
 permissions: {contents: write, actions: write}
 concurrency: {group: places}
 jobs:
   # The countries most trips go through, published first while the site has no places yet
   main:
+    if: ${{ !inputs.countries }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -25,6 +28,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: 'part-${{ matrix.part }}', path: 'parts/*.json', retention-days: 3}
   rest:
+    if: ${{ !inputs.countries }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -60,3 +64,27 @@ jobs:
       - name: Publish
         env: {GH_TOKEN: '${{ github.token }}'}
         run: bash scripts/publish-places.sh
+  some:
+    if: ${{ inputs.countries }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix: {countries: "${{ fromJSON(inputs.countries || '[]') }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - run: python scripts/places.py collect "$COUNTRY" "$COUNTRY"
+        env: {COUNTRY: '${{ matrix.countries }}'}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'part-${{ matrix.countries }}', path: 'parts/*.json', retention-days: 3}
+  added:
+    needs: some
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'part-*', path: parts, merge-multiple: true}
+      - name: Publish
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: bash scripts/publish-places.sh add
