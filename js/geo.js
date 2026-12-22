@@ -158,6 +158,44 @@ function tally(edges,pts,cum){
   }
   return{by,runs,marks};
 }
+/* ---------- no way through Belarus and Russia ---------- */
+// Fewer kilometres inside than this mean only that the outline is not exact next to the border
+const BAN=10;
+// Points of the line that lie in these countries, or null if it does not go through them
+async function banned(pts,cum){
+  const far=await outlines(),out=[];let last=0,km=0;
+  for(let i=1;i<pts.length;i++){if(cum[i]-last<2&&i<pts.length-1)continue;if(far.some(o=>inside(pts[i],o))){km+=cum[i]-last;out.push(i)}last=cum[i]}
+  return km>BAN?out:null;
+}
+// The way round goes along expressways in the east of Poland: past Lublin (S17) and past Suwałki (S61).
+// The points lie on the carriageway of their own direction, so that the way does not turn back
+const ROUND={north:[[22.461192,51.288932],[22.876883,54.020212]],south:[[22.546844,51.298241],[22.876658,54.020326]]};
+function around(stops,pts,bad){
+  const at=[0];
+  for(let i=1;i<stops.length-1;i++){let m=1e9,k=at.at(-1);for(let n=k;n<pts.length;n++){const d=dist(pts[n],xy(stops[i]));if(d<m){m=d;k=n}}at.push(k)}
+  at.push(pts.length-1);
+  return stops.flatMap((s,i)=>{
+    const b=stops[i+1];if(!b||!bad.some(n=>n>at[i]&&n<=at[i+1]))return[s];
+    const up=b.lat>s.lat,p=ROUND[up?'north':'south'],l=[];
+    if(Math.min(s.lat,b.lat)<51.9)l.push(p[0]);if(Math.max(s.lat,b.lat)>54.1)l.push(p[1]);if(!up)l.reverse();
+    return[s,...l.map(([lon,lat])=>({lon,lat,hub:true}))];
+  });
+}
+const forbid=()=>Object.assign(Error('banned'),{status:400,banned:true});
+// Runs a search and drops the ways through these countries. If none is left, searches once more with the points of the way round
+async function allowed(stops,go){
+  const of=w=>w.pts?w:line(w.t),clear=async l=>{const o=[];for(const w of l){const{pts,cum}=of(w);if(!await banned(pts,cum))o.push(w)}return o};
+  const l=await go(stops),ok=await clear(l);if(ok.length)return ok;
+  const{pts,cum}=of(l[0]),s=around(stops,pts,await banned(pts,cum));if(s.length===stops.length)throw forbid();
+  const again=await clear(await go(s).catch(e=>{if(!noWay(e))throw e;return[]}));if(!again.length)throw forbid();
+  return again;
+}
+// Country of a point
+export async function landAt(lat,lon){
+  const far=await outlines(),o=far.find(o=>[[0,0],[.04,0],[-.04,0],[0,.025],[0,-.025]].every(([x,y])=>far.some(q=>q.cc===o.cc&&inside([lon+x,lat+y],q))));if(o)return o.cc;
+  let m=1e9,cc='';for(const c of await cities){if(Math.abs(c.lat-lat)>1||Math.abs(c.lon-lon)>1.5)continue;const d=dist([lon,lat],[c.lon,c.lat]);if(d<m){m=d;cc=c.cc}}
+  return cc;
+}
 /* ---------- spare service ---------- */
 // The open car service gives a way of any length in one request. It knows nothing of truck limits, countries and tolls:
 // the country is that of the nearest city (see `landsAt`), and toll roads are told by their numbers. Such a way is marked `rough`.
@@ -179,7 +217,7 @@ async function spare(stops,sig){
   }));
 }
 // Belarus and the Russian regions next to our roads are not in the list of cities, so their outlines come from
-// data/bounds.json: a way through them must never pass for a way through Poland or Ukraine
+// data/bounds.json: the program never leads through them, see `allowed`
 let bounds;
 const outlines=()=>bounds??=getJSON('data/bounds.json',{},15000).then(j=>Object.entries(j).flatMap(([cc,l])=>l.map(p=>({cc,p,x0:Math.min(...p.map(q=>q[0])),x1:Math.max(...p.map(q=>q[0])),y0:Math.min(...p.map(q=>q[1])),y1:Math.max(...p.map(q=>q[1]))})))).catch(e=>{bounds=undefined;throw e});
 function inside([x,y],o){
@@ -253,30 +291,35 @@ async function byCarFar(stops,sig){
   if(!l.length)throw Object.assign(Error('far'),{status:400});
   return l.sort((p,q)=>secs(p.t)-secs(q.t));
 }
+const legal=async t=>{const{pts,cum}=line(t);return!await banned(pts,cum)};
 // Finds ways for the truck. `first` gets one as soon as it is known. After that a failure only means fewer ways
 // to compare: `lost` is called and the search goes on.
 async function ways(stops,opt,more,sig,first,lost){
   const extra=p=>p.catch(e=>{sig.throwIfAborted();if(!noWay(e))lost();return null}),out=[],F=opt({use_tolls:.5});
-  if(span(stops)<=MAX){
-    const d=await direct(stops,F,sig,{alternates:2}),t=d.trips[0];first(t);
+  if(span(stops)<=MAX&&!stops.some(s=>s.hub)){
+    const d=await direct(stops,F,sig,{alternates:2}),t=d.trips[0];await first(t);
     for(const x of d.trips)out.push({t:x,outskirts:d.outskirts});
     // Where a stop is closed to trucks, it is moved as in the direct answer
     const at=stops;let ends=at;
     if(d.outskirts){const p=t.legs.map(l=>decode(l.shape));ends=at.map((s,i)=>{const q=i?p[i-1].at(-1):p[0][0];return{lon:q[0],lat:q[1]}})}
     const[car,free]=await Promise.all([span(stops)<100?null:extra(byCar(stops,sig,1)),more?extra(direct(stops,opt({use_tolls:0}),sig,{tries:1})):null]);
     if(free)out.push({t:free.trips[0],outskirts:free.outskirts,free:true});
-    const other=(car||[]).map(c=>c.t).filter((x,i,l)=>!d.trips.concat(l.slice(0,i)).some(w=>Math.abs(kms(w)-kms(x))<2));
+    const open=[];for(const c of car||[])if(await legal(c.t))open.push(c.t);
+    const other=open.filter((x,i,l)=>!d.trips.concat(l.slice(0,i)).some(w=>Math.abs(kms(w)-kms(x))<2));
     for(const l of await Promise.all(other.map(x=>extra(Promise.all(guide(x,ends).map(p=>direct(p,F,sig,{radii:[0],tries:1})))))))if(l)out.push({t:join(l.map(x=>x.trips[0])),outskirts:d.outskirts});
     return out;
   }
   // Too long for one request: the car route shows where to split the way
-  const cars=await byCarFar(stops,sig),plain=(p,o)=>direct(p.filter(x=>x.type!=='through'),F,sig,o);
+  const all=await byCarFar(stops,sig),cars=[];for(const c of all)if(await legal(c.t))cars.push(c);
+  if(!cars.length)return all.map(c=>({t:c.t})); // the search is repeated with a way round
+  const plain=(p,o)=>direct(p.filter(x=>x.type!=='through'),F,sig,o);
   const parts=guide(cars[0].t,cars[0].stops),l=await Promise.all(parts.map(async p=>{try{return await direct(p,F,sig)}catch(e){if(!noWay(e))throw e;return plain(p)}}));
   const whole=l=>({t:join(l.map(x=>x.trips[0])),outskirts:l.some(x=>x.outskirts)});
-  first(whole(l).t);
+  await first(whole(l).t);
   const[l2,other]=await Promise.all([Promise.all(parts.map(p=>extra(plain(p,{tries:1})))),
     more&&cars[1]&&Math.abs(kms(cars[1].t)-kms(cars[0].t))>=2?extra(Promise.all(guide(cars[1].t,cars[1].stops).map(p=>direct(p,F,sig,{tries:1})))):null]);
-  out.push(whole(l.map((x,i)=>l2[i]&&secs(l2[i].trips[0])<secs(x.trips[0])?l2[i]:x)));
+  const best=[];for(const[i,x]of l.entries()){const y=l2[i];best.push(y&&secs(y.trips[0])<secs(x.trips[0])&&await legal(y.trips[0])?y:x)}
+  out.push(whole(best));
   if(other)out.push(whole(other));
   return out;
 }
@@ -291,7 +334,7 @@ async function blame(stops,opt,sig){
   }
 }
 // Routes already calculated are kept in the browser for a week. Raise VERSION when their contents change
-const VERSION=2,WEEK=6048e5,STORE='myway-routes';
+const VERSION=3,WEEK=6048e5,STORE='myway-routes';
 async function recall(key){
   try{const c=await caches.open(STORE),r=await c.match(key);if(!r)return;const j=await r.json();if(Date.now()-j.at<WEEK)return j.out;c.delete(key)}catch{}
 }
@@ -304,13 +347,15 @@ export async function routes(stops,car,mode,first=()=>{},slow=()=>{}){
   if(old)return old;
   const opt=x=>({truck:{height:car.height,weight:car.weight,length:car.length,axle_count:car.axles,...x}});
   let whole=true,l;
+  for(const s of stops)if(['BY','RU'].includes(await landAt(s.lat,s.lon)))throw forbid();
   const instead=async e=>{
     if(!refused(e)||navigator.onLine===false)throw e;
-    try{return await spare(stops,sig)}catch(x){sig.throwIfAborted();throw noWay(x)?x:e}
+    try{return await allowed(stops,s=>spare(s,sig))}catch(x){sig.throwIfAborted();throw noWay(x)?x:e}
   };
   if(shut())return instead(closed());
-  try{l=await ways(stops,opt,mode!=='fast',sig,t=>{const{pts,cum}=line(t);first({pts,cum,runs:[],km:kms(t),sec:secs(t)})},()=>whole=false)}
-  catch(e){sig.throwIfAborted();if(!noWay(e))return instead(e);e.blame=await blame(stops,opt,sig).catch(()=>null);throw e}
+  const show=async t=>{const{pts,cum}=line(t);if(await banned(pts,cum))return;sig.throwIfAborted();first({pts,cum,runs:[],km:kms(t),sec:secs(t)})};
+  try{l=await allowed(stops,s=>ways(s,opt,mode!=='fast',sig,show,()=>whole=false))}
+  catch(e){sig.throwIfAborted();if(!noWay(e))return instead(e);if(!e.banned)e.blame=await blame(stops,opt,sig).catch(()=>null);throw e}
   l.sort((p,q)=>secs(p.t)-secs(q.t));
   const use=[];
   for(const w of l){

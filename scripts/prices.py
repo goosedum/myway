@@ -3,7 +3,7 @@ import datetime as dt, io, json, pathlib, re, urllib.request
 import openpyxl
 F = pathlib.Path(__file__).parent.parent / 'data/live.json'
 PAGE = 'https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en'
-CC = dict(Austria='AT', Belgium='BE', Bulgaria='BG', Croatia='HR', Czechia='CZ', Estonia='EE', France='FR', Germany='DE', Hungary='HU', Italy='IT', Latvia='LV', Lithuania='LT', Luxembourg='LU', Netherlands='NL', Poland='PL', Romania='RO', Slovakia='SK', Slovenia='SI', Spain='ES')
+CC = dict(Austria='AT', Belgium='BE', Bulgaria='BG', Croatia='HR', Czechia='CZ', Estonia='EE', France='FR', Germany='DE', Hungary='HU', Italy='IT', Latvia='LV', Lithuania='LT', Luxembourg='LU', Netherlands='NL', Poland='PL', Romania='RO', Slovakia='SK', Slovenia='SI', Spain='ES', Denmark='DK', Finland='FI', Greece='GR', Ireland='IE', Portugal='PT', Sweden='SE')
 def get(u):
     r = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (price updater)'})
     return urllib.request.urlopen(r, timeout=60).read()

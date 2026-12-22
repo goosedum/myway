@@ -36,8 +36,9 @@
             <label>Відстань, км<input id="km" data-c inputmode="decimal"></label>
             <label>Вага вантажу, т <i class="tip" data-h="cargo"></i><input id="cargo" data-c inputmode="decimal"></label>
             <label>Порожній пробіг, км <i class="tip" data-h="empty"></i><input id="empty" data-c inputmode="decimal" placeholder="0"></label>
-            <label data-m="Солярка, грн за літр">Солярка, грн за літр <i class="tip" data-h="price"></i><input id="price" data-c inputmode="decimal"></label>
+            <label class="suf" data-m="Солярка, грн за літр">Солярка, грн за літр <i class="tip" data-h="price"></i><input id="price" data-c inputmode="decimal"><small id="priceCc"></small></label>
             <label data-m="Оплата за рейс, грн">Оплата за рейс, грн <i class="tip" data-h="pay"></i><input id="pay" data-c inputmode="decimal"></label>
+            <label class="check"><input type="checkbox" id="tolls"><span>Враховувати платні дороги</span></label>
           </div>
         </div>
         <div id="p-extra" role="tabpanel" hidden>

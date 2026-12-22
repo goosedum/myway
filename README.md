@@ -8,13 +8,14 @@
 ## What it does
 
 - **Truck routing.** Takes height, length, number of axles and the total weight with cargo into account. Works for trips of any length. Type the stops, place them by clicking the map, or drag the route line onto another road.
+- **Never through Russia or Belarus.** Such ways are dropped, and the route goes round them.
 - **Comparison.** Fast, economical and other options side by side: kilometres, time, cost.
 - **Tolls.** Shows toll sections, borders and the approximate charge for each country.
-- **Trip calculation.** Diesel, empty run, tolls, repairs and other costs, profit per kilometre.
+- **Trip calculation.** Diesel, empty run, tolls (with a tick box to leave them out), repairs and other costs, profit per kilometre.
 - **Trucks and drivers.** Separate lists, with a driver assigned to each truck.
 - **Journal.** A table of confirmed trips that sorts by any column and filters by period, driver and truck. Every field can be corrected after the trip, with the truck and driver chosen from the lists.
 - **Along the way.** Customs offices, truck parking, truck fuel stations, height and weight limits.
-- **Diesel prices.** By European country, with the National Bank of Ukraine euro rate.
+- **Diesel prices.** The average price of the country where the trip starts is filled in by itself and can be changed. Prices by European country, with the National Bank of Ukraine euro rate.
 - **Two languages, two currencies.** Ukrainian and English, hryvnia and euro, switched at the bottom of the side menu.
 
 ![Trip journal](docs/journal.png)
