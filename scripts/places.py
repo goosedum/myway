@@ -48,7 +48,7 @@ def collect(name, countries):
     for c in countries:
         pbf, small, geo = TMP / 'a.pbf', TMP / 'b.pbf', TMP / 'c.geojsonseq'
         try:
-            run('curl', '-sSfL', '--retry', '3', '-o', pbf, f'https://download.geofabrik.de/europe/{c}-latest.osm.pbf')
+            run('curl', '-sSfL', '--retry', '5', '--retry-delay', '30', '--retry-all-errors', '-o', pbf, f'https://download.geofabrik.de/europe/{c}-latest.osm.pbf')
             run('osmium', 'tags-filter', '-O', '-o', small, pbf, 'nwr/government=customs', 'nwr/office=customs', 'nwr/amenity=customs,parking,fuel', 'nwr/barrier=border_control',
                 'nwr/highway=services,rest_area', 'w/maxheight', 'w/maxweight')
             run('osmium', 'export', '-O', '-u', 'type_id', '-f', 'geojsonseq', '-x', 'print_record_separator=false', '-o', geo, small)
