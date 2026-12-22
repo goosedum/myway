@@ -25,7 +25,7 @@ input:not([type=radio],[type=checkbox]),select,textarea{display:block;width:100%
 input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 input.bad{border-color:var(--bad)}
 label{display:block;font-size:14px}
-#panel .check{display:flex;align-items:center;gap:9px;min-height:38px;line-height:1.25;cursor:pointer}.check input{flex:none}
+.check{display:flex;align-items:center;gap:9px;min-height:38px;line-height:1.25;cursor:pointer}.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px}.check input{flex:none}
 .suf{position:relative}.suf small{position:absolute;right:11px;bottom:10px;font-size:12px;color:var(--mut);pointer-events:none}
 input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--acc)}
 aside{background:var(--card);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:216px;z-index:5}main{grid-column:2}
