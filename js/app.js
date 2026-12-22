@@ -134,13 +134,19 @@ function about(){
   const v=variant();$('along').hidden=!v;if(!v)return;
   const k=car().euro,risk=Object.keys(v.by).filter(c=>c==='BY'||c==='RU');
   const list=v.runs.map(([a,b])=>({km:v.cum[a],k:'toll',t:`${_('Платна ділянка, близько')} ${fmt(v.cum[b]-v.cum[a])} ${_('км')}`})).filter((x,i)=>v.cum[v.runs[i][1]]-x.km>=1).concat(v.marks,pois.filter(p=>p.k==='customs'||p.k==='limit')).sort((a,b)=>a.km-b.km);
-  $('along').innerHTML=`<h2>${_('Країни й платні дороги')}</h2>${risk.length?`<p class="warn">${_('Маршрут проходить через')} ${risk.map(c=>c==='BY'?_('Білорусь'):_('Росію')).join(` ${_('і')} `)}${_(". Додайте проміжну зупинку, щоб об'їхати.")}</p>`:''}${v.outskirts?`<p>${_('В одному з міст вантажівці не можна до центру, тому маршрут веде до найближчої дозволеної дороги.')}</p>`:''}${v.traced?'':`<p class="warn">${_('Частину країн і платних доріг визначити не вдалося. Розрахуйте маршрут ще раз.')}</p>`}
-  <div class="scroll"><table><thead><tr><th>${_('Країна')}</th><th class="r">${_('Відстань')}</th><th class="r">${_('Платні дороги')}</th><th class="r">${_('Плата')}</th><th>${_('Як платити')}</th></tr></thead><tbody>${Object.entries(v.by).filter(([,x])=>x.km>=.5).map(([c,x])=>{const l=x.main+x.other,s=(x.main*num(rate(c,true,k,db.set))+x.other*num(rate(c,false,k,db.set)))*eur(),R=RULES[c];return`<tr><td class="nw">${esc(land(c))}</td><td class="r">${fmt(x.km)} ${_('км')}</td><td class="r">${l>=1?fmt(l)+` ${_('км')}`:'—'}</td><td class="r">${s?uah(s):'—'}</td><td>${R?esc(R.t)+(R.u?` <a href="${R.u}" target="_blank" rel="noopener">${_('Докладніше')}</a>`:''):c==='UA'?'':_('Перевірте правила для вантажівок у цій країні.')}</td></tr>`}).join('')}</tbody></table></div>
+  $('along').innerHTML=`<h2>${_('Країни й платні дороги')}</h2>${risk.length?`<p class="warn">${_('Маршрут проходить через')} ${risk.map(c=>c==='BY'?_('Білорусь'):_('Росію')).join(` ${_('і')} `)}${_(". Додайте проміжну зупинку, щоб об'їхати.")}</p>`:''}${v.rough?`<p class="warn">${_('Сервіс маршрутів для вантажівок зараз не приймає запити з вашої мережі, тому показано дорогу для легковика. Заборони для фур не враховано, країни й плату за дороги визначено приблизно. Розрахуйте маршрут ще раз за 15 хвилин або пізніше.')}</p>`:''}${v.outskirts?`<p>${_('В одному з міст вантажівці не можна до центру, тому маршрут веде до найближчої дозволеної дороги.')}</p>`:''}${v.traced?'':`<p class="warn">${_('Частину країн і платних доріг визначити не вдалося. Розрахуйте маршрут ще раз.')}</p>`}
+  <div class="scroll"><table><thead><tr><th>${_('Країна')}</th><th class="r">${_('Відстань')}</th><th class="r">${_('Платні дороги')}</th><th class="r">${_('Плата')}</th><th>${_('Як платити')}</th></tr></thead><tbody>${Object.entries(v.by).filter(([,x])=>x.km>=.5).map(([c,x])=>{const l=x.main+x.other,s=(x.main*num(rate(c,true,k,db.set))+x.other*num(rate(c,false,k,db.set)))*eur(),R=RULES[c];const P=R?.pass?.[k];return`<tr><td class="nw">${esc(land(c))}</td><td class="r">${fmt(x.km)} ${_('км')}</td><td class="r">${l>=1?fmt(l)+` ${_('км')}`:'—'}</td><td class="r">${s?uah(s):'—'}</td><td>${R?esc(R.t)+(!R.pass?'':P?` ${_('Євро')} ${k}: ${P[0]} € ${_('за добу')}, ${P[1]} € ${_('за тиждень.')} <button type="button" class="link" data-pass="${c}">${_('Додати добову до витрат')}</button>`:' '+_('Ціну для вашого класу Євро дивіться на сайті.'))+(R.u?` <a href="${R.u}" target="_blank" rel="noopener">${_('Докладніше')}</a>`:''):c==='UA'?'':_('Перевірте правила для вантажівок у цій країні.')}</td></tr>`}).join('')}</tbody></table></div>
   <p class="mut">${_('Плата за дороги приблизна: кілометри помножені на ставку для')} ${k>=5?_('Євро 5–6'):_('Євро 5–6 (для старших класів тариф вищий)')}${_(', 40 т і 5 осей. Ставки можна змінити в розділі')} <a href="#rates">${_('Тарифи')}</a>${_('. Час рахується для швидкості до 80 км/год, без відпочинку водія, заторів і черг на кордоні.')}</p>
   <p class="mut">${_('Лінію маршруту на карті можна перетягнути мишею на іншу дорогу.')}</p>
   ${list.length?`<h2>${_('Що на маршруті')}</h2><div class="scroll"><table><tbody>${list.map(x=>`<tr><td class="nw">${fmt(x.km)} ${_('км')}</td><td>${view.KINDS[x.k].n}</td><td>${esc(x.t)}</td></tr>`).join('')}</tbody></table></div>`:''}
   <p class="mut">${_('Дані з OpenStreetMap і GeoNames. Закриті дороги й пункти пропуску можуть показуватись як відкриті.')}</p>`;
 }
+// A vignette is added to the other costs of the trip only when the user asks for it
+$('along').addEventListener('click',e=>{
+  const c=e.target.closest('[data-pass]')?.dataset.pass,p=c&&RULES[c].pass[car().euro];if(!p)return;
+  const x={name:`${_('Віньєтка')}: ${land(c)}`,sum:p[0]+'€'},redo=()=>{keep();drawExtras();result()};db.calc.extras.push(x);redo();
+  say(`${x.name}, ${p[0]} €. ${_('Записано в додаткові витрати.')}`,()=>{db.calc.extras=db.calc.extras.filter(o=>o!==x);redo()});
+});
 const layerNote=()=>view.note(poiState==='load'?_('Шукаємо митниці, стоянки й заправки…'):poiState==='fail'?_('Митниці, стоянки, заправки й обмеження не завантажились. Оновіть сторінку.'):'');
 
 /* ---------- stops ---------- */
@@ -158,7 +164,7 @@ let aim=-1;
 const target=()=>stops()[aim]===null?aim:stops().findIndex(s=>!s);
 function mapHint(){
   if(busy)return;const k=target(),n=stops().length;
-  $('hint').textContent=found.length?'':k<0?_('Натисніть «Розрахувати маршрут».'):`${String.fromCharCode(65+k)}: `+(k?k===n-1?_('Клацніть на карті, щоб поставити кінець маршруту.'):_('Клацніть на карті, щоб поставити зупинку.'):_('Клацніть на карті, щоб поставити початок маршруту, або впишіть місто зліва.'));
+  $('hint').textContent=found.length?variant()?.rough?_('Дорога для легковика: сервіс для вантажівок зараз недоступний.'):'':k<0?_('Натисніть «Розрахувати маршрут».'):`${String.fromCharCode(65+k)}: `+(k?k===n-1?_('Клацніть на карті, щоб поставити кінець маршруту.'):_('Клацніть на карті, щоб поставити зупинку.'):_('Клацніть на карті, щоб поставити початок маршруту, або впишіть місто зліва.'));
 }
 $('stops').addEventListener('focusin',e=>{if(e.target.dataset.st){aim=+e.target.dataset.st;mapHint()}});
 let sugT,sugN=0;
@@ -234,7 +240,7 @@ async function build(keepOwn=false){
     const same=keepOwn&&db.calc.auto&&!db.calc.own.km?found.findIndex(v=>Math.abs(v.km-num(db.calc.km))<1):-1;
     pick(same>=0?same:db.calc.mode==='both'?fast.i:0,true,true);
   }catch(x){if(n===job)$('err').textContent=x.status===400?blocked(x.blame):why(x)}
-  finally{if(n===job){rest();if(!found.length){view.clear();drawStops();$('hint').textContent='';result()}else $('hint').textContent=''}}
+  finally{if(n===job){rest();if(!found.length){view.clear();drawStops();$('hint').textContent='';result()}else mapHint()}}
 }
 $('panel').onsubmit=e=>{e.preventDefault();build()};
 $('fresh').onclick=()=>{
@@ -460,7 +466,7 @@ function rates(){
   $('l-rates').innerHTML=`<div class="set"><h2>${_('Курс євро')}</h2><div class="g2"><label>${_('Гривень за 1 євро')}<input id="eur" inputmode="decimal" placeholder="${dot(INFO.eur)}" value="${esc(db.set.eur)}"></label><p class="mut">${_('Порожнє поле означає курс НБУ:')} ${fmt(INFO.eur,2)} ${_('на')} ${esc(INFO.eurDate)}.</p></div>
   <h2>${_('Дизель по країнах')}</h2><p class="mut">${_('Середні ціни з податками. ЄС: бюлетень Єврокомісії за')} ${esc(INFO.eu)}${_('. Україна: Мінфін, 21.12.2026. Молдова: гранична ціна ANRE на 22.12.2026. Ціни України й Молдови самі не оновлюються.')}</p></div>
   <div class="scroll"><table><thead><tr><th>${_('Країна')}</th><th class="r">${_('Євро за літр')}</th><th class="r">${_('Грн за літр')}</th><th></th></tr></thead><tbody>${Object.keys(FUEL).map(c=>`<tr><td>${esc(land(c))}</td><td class="r">${fmt(FUEL[c].eur||FUEL[c].uah/eur(),3)}</td><td class="r">${fmt(cur(c),2)}</td><td class="r"><button data-fuel="${c}">${_('Взяти в розрахунок')}</button></td></tr>`).join('')}</tbody></table></div>
-  <div class="set"><h2>${_('Плата за дороги, євро за км')}</h2><p class="mut">${_('Орієнтовні ставки для Євро 5–6, 40 т, 5 осей, зібрані 21.12.2026. Впишіть свої, якщо знаєте точніші. Порожнє поле означає ставку програми.')}</p></div>
+  <div class="set"><h2>${_('Плата за дороги, євро за км')}</h2><p class="mut">${_('Орієнтовні ставки для Євро 5–6, 40 т, 5 осей, зібрані 22.12.2026. Впишіть свої, якщо знаєте точніші. Порожнє поле означає ставку програми.')}</p></div>
   <div class="scroll"><table><thead><tr><th>${_('Країна')}</th><th>${_('Автомагістралі')}</th><th>${_('Інші платні дороги')}</th></tr></thead><tbody>${Object.entries(RULES).filter(([,r])=>!r.pass).map(([c,r])=>`<tr><td>${esc(land(c))}</td>${['','2'].map(x=>`<td><input data-rate="${c+x}" aria-label="${esc(land(c))}" inputmode="decimal" placeholder="${dot(x?r.other??r.main:r.main)}" value="${esc(db.set.rates[c+x])}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <div class="set"><h2>${_('Перенести дані')}</h2><p class="mut">${_("Усе зберігається саме в цьому браузері. Файл потрібен лише для переходу на інший комп'ютер або зі старої версії.")}</p><p><button id="out">${_('Завантажити файл')}</button> <button id="in">${_('Відкрити файл')}</button><input id="file" type="file" accept=".json" hidden></p></div>`;
 }

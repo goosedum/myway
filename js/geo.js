@@ -1,6 +1,6 @@
 import{land,fmt}from'./util.js';
 import{_,lang}from'./lang.js';
-import{isToll,isMain}from'./tolls.js';
+import{isToll,isMain,guess}from'./tolls.js';
 const rad=Math.PI/180;
 export const dist=(a,b)=>{const x=(b[0]-a[0])*rad*Math.cos((a[1]+b[1])/2*rad),y=(b[1]-a[1])*rad;return Math.hypot(x,y)*6371};
 async function getJSON(url,opt={},ms=60000,sig){
@@ -11,7 +11,7 @@ async function getJSON(url,opt={},ms=60000,sig){
     return j;
   }finally{clearTimeout(t);sig?.removeEventListener('abort',stop)}
 }
-export const why=e=>!e.status&&!e.lost&&e.name!=='AbortError'?(console.error(e),_('Не вдалося порахувати маршрут. Оновіть сторінку й спробуйте ще раз.')):e.status===429?_('Сервіс маршрутів перевантажений. Спробуйте за хвилину.'):e.name==='AbortError'?_('Сервіс не відповів вчасно. Спробуйте ще раз.'):navigator.onLine===false?_('Немає інтернету.'):_('Безкоштовний сервіс маршрутів зараз не приймає запити. Спробуйте ще раз за кілька хвилин.');
+export const why=e=>!e.status&&!e.lost&&e.name!=='AbortError'?(console.error(e),_('Не вдалося порахувати маршрут. Оновіть сторінку й спробуйте ще раз.')):e.status===429?_('Сервіс маршрутів перевантажений. Спробуйте за хвилину.'):e.name==='AbortError'?_('Сервіс не відповів вчасно. Спробуйте ще раз.'):navigator.onLine===false?_('Немає інтернету.'):_('Сервіси маршрутів зараз не приймають запити. Спробуйте ще раз за кілька хвилин або впишіть відстань самі.');
 
 /* ---------- cities ---------- */
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/ґ/g,'г').replace(/[іїыйи]/g,'и').replace(/[єёэ]/g,'е').replace(/[ьъ'’ʼ]/g,'').replace(/[- ]+/g,' ').replace(/(ив|ев|ов)$/,'ив').trim();
@@ -57,21 +57,34 @@ function limit(t){
 // The service is free and shared: it allows one request a second, and refuses when there are more.
 // So requests go out one by one, and after a refusal everything waits and the request is repeated.
 // A refusal comes without the headers a page needs to read it, so it looks like a lost connection.
-const EVERY=1050,PAUSE=[2,5,10,15],nap=s=>new Promise(go=>setTimeout(go,s*1000));
+// The server may also stop accepting connections from this network at all. Then it is left alone for a while,
+// and the spare service gives the way instead.
+const HOST='https://valhalla1.openstreetmap.de/',SHUT='myway-shut',REST=15*6e4,EVERY=1050,PAUSE=[2,5,10,15],nap=s=>new Promise(go=>setTimeout(go,s*1000));
 let turn=Promise.resolve(),pause=0,run=new AbortController(),onWait=()=>{};
 const refused=e=>e.status===429||e.status>=500||e.lost||e.name==='AbortError';
 // Stops the search in progress, so that its remaining requests are not sent
 export function cancel(){run.abort();run=new AbortController()}
-const slot=()=>{const t=turn;let free;turn=new Promise(go=>free=go);return t.then(async()=>{while(pause>Date.now())await nap((pause-Date.now())/1000);setTimeout(free,EVERY)},free)};
+// Waits for the turn of a request; one that is `off` by then takes no time from the others
+const slot=(off=()=>false)=>{const t=turn;let free;turn=new Promise(go=>free=go);return t.then(async()=>{while(!off()&&pause>Date.now())await nap(Math.min(1,(pause-Date.now())/1000));off()?free():setTimeout(free,EVERY)})};
+let shutAt=0;try{shutAt=+localStorage.getItem(SHUT)||0}catch{}
+const shut=()=>{const d=Date.now()-shutAt;return d>=0&&d<REST};
+const closed=()=>Object.assign(Error('shut'),{lost:true,shut:true});
+// Is it one refused request or no connection at all? In the first case the server still answers something
+async function knock(sig){
+  const a=new AbortController(),t=setTimeout(()=>a.abort(),8000);
+  try{await fetch(HOST+'status',{mode:'no-cors',cache:'no-store',signal:a.signal});return true}catch{return false}finally{clearTimeout(t);sig.throwIfAborted()}
+}
 async function post(path,b,sig,tries=PAUSE.length){
   for(let k=0;;k++){
-    sig.throwIfAborted();await slot();sig.throwIfAborted();
+    sig.throwIfAborted();await slot(()=>sig.aborted||shut());sig.throwIfAborted();if(shut())throw closed();
     try{
-      const j=await getJSON('https://valhalla1.openstreetmap.de/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Client-Id':'truck-route-calculator'},body:JSON.stringify(b)},40000,sig);
+      const j=await getJSON(HOST+path,{method:'POST',headers:{'Content-Type':'application/json','X-Client-Id':'truck-route-calculator'},body:JSON.stringify(b)},40000,sig);
       if(path==='route'&&b.costing==='truck')for(const t of[j.trip,...(j.alternates||[]).map(a=>a.trip)])limit(t);
       return j;
     }catch(e){
-      sig.throwIfAborted();if(!refused(e)||k>=tries||navigator.onLine===false)throw e;
+      sig.throwIfAborted();if(!refused(e)||navigator.onLine===false)throw e;
+      if(e.lost&&!await knock(sig)){if(navigator.onLine===false)throw e;shutAt=Date.now();try{localStorage.setItem(SHUT,shutAt)}catch{}throw closed()}
+      if(k>=tries)throw e;
       pause=Math.max(pause,Date.now()+PAUSE[k]*1000);onWait(PAUSE[k]);
     }
   }
@@ -131,6 +144,10 @@ function line(trip){
 async function analyse(trip,opt,sig){
   const{pts,cum,cuts,ends}=line(trip);let edges=[],traced=true;
   try{edges=await trace(pts,opt,cuts,ends,sig)}catch{sig.throwIfAborted();traced=false}
+  return{pts,cum,...tally(edges,pts,cum),traced,km:trip.summary.length,sec:trip.summary.time};
+}
+// Kilometres by country, toll sections and marks
+function tally(edges,pts,cum){
   const by={},runs=[],marks=[];let cc='';
   for(const e of edges){
     if(e.cc&&e.cc!==cc){if(cc)marks.push({k:'border',at:pts[e.a],km:cum[e.a],t:`${land(cc)} → ${land(e.cc)}`});cc=e.cc}
@@ -139,7 +156,48 @@ async function analyse(trip,opt,sig){
     if(toll){x[isMain(e)?'main':'other']+=l;const r=runs.at(-1);if(r&&cum[e.a]-cum[r[1]]<2)r[1]=e.b;else runs.push([e.a,e.b])}
     if(e.type==='toll_booth'&&!marks.some(m=>m.k==='toll'&&cum[e.b]-m.km<1))marks.push({k:'toll',at:pts[e.b],km:cum[e.b],t:_('Пункт оплати проїзду')});
   }
-  return{pts,cum,by,runs,marks,traced,km:trip.summary.length,sec:trip.summary.time};
+  return{by,runs,marks};
+}
+/* ---------- spare service ---------- */
+// The open car service gives a way of any length in one request. It knows nothing of truck limits, countries and tolls:
+// the country is that of the nearest city (see `landsAt`), and toll roads are told by their numbers. Such a way is marked `rough`.
+async function spare(stops,sig){
+  await slot(()=>sig.aborted);sig.throwIfAborted();
+  const at=stops.map(s=>s.lon.toFixed(5)+','+s.lat.toFixed(5)).join(';');
+  const j=await getJSON(`https://routing.openstreetmap.de/routed-car/route/v1/driving/${at}?overview=false&geometries=polyline6&steps=true${stops.length===2?'&alternatives=2':''}`,{},40000,sig);
+  return Promise.all(j.routes.map(async r=>{
+    const pts=[],steps=[];let sec=0;
+    for(const s of r.legs.flatMap(l=>l.steps)){
+      const a=Math.max(0,pts.length-1);for(const p of decode(s.geometry)){const o=pts.at(-1);if(!o||o[0]!==p[0]||o[1]!==p[1])pts.push(p)}
+      steps.push({a,b:pts.length-1,names:(s.ref||'').split(';').map(x=>x.trim()).filter(Boolean)});sec+=Math.max(s.duration,s.distance/1000/SPEED*3600);
+    }
+    const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
+    const lands=await landsAt(pts,cum),edges=[];
+    for(const s of steps)for(const l of lands){const a=Math.max(s.a,l.a),b=Math.min(s.b,l.b);if(b>a)edges.push({a,b,cc:l.cc,names:s.names,...guess(l.cc,s.names)})}
+    const t=tally(edges,pts,cum);
+    return{pts,cum,...t,marks:[],traced:true,rough:true,km:r.distance/1000,sec};
+  }));
+}
+// Belarus and the Russian regions next to our roads are not in the list of cities, so their outlines come from
+// data/bounds.json: a way through them must never pass for a way through Poland or Ukraine
+let bounds;
+const outlines=()=>bounds??=getJSON('data/bounds.json',{},15000).then(j=>Object.entries(j).flatMap(([cc,l])=>l.map(p=>({cc,p,x0:Math.min(...p.map(q=>q[0])),x1:Math.max(...p.map(q=>q[0])),y0:Math.min(...p.map(q=>q[1])),y1:Math.max(...p.map(q=>q[1]))})))).catch(e=>{bounds=undefined;throw e});
+function inside([x,y],o){
+  if(x<o.x0||x>o.x1||y<o.y0||y>o.y1)return false;let r=false;
+  for(let i=0,j=o.p.length-1;i<o.p.length;j=i++){const[a,b]=o.p[i],[c,d]=o.p[j];if(b>y!==d>y&&x<(c-a)*(y-b)/(d-b)+a)r=!r}
+  return r;
+}
+// Parts of the line by country
+async function landsAt(pts,cum){
+  const[l,far]=await Promise.all([cities,outlines()]),out=[];
+  for(let i=0,last=-9;i<pts.length;i++){
+    if(cum[i]-last<3&&i<pts.length-1)continue;last=cum[i];
+    let m=1e9,cc=far.find(o=>inside(pts[i],o))?.cc;if(!cc)for(const c of l){if(Math.abs(c.lat-pts[i][1])>1||Math.abs(c.lon-pts[i][0])>1.5)continue;const d=dist(pts[i],[c.lon,c.lat]);if(d<m){m=d;cc=c.cc}}
+    const o=out.at(-1);cc??=o?.cc;if(!cc)continue;if(o?.cc===cc)o.b=i;else out.push({cc,a:o?o.b:0,b:i});
+  }
+  // A few kilometres of another country in the middle: only its city is near, the road does not go there
+  for(let i=1;i<out.length-1;i++)if(out[i-1].cc===out[i+1].cc&&cum[out[i].b]-cum[out[i].a]<20){out[i-1].b=out[i+1].b;out.splice(i,2);i--}
+  return out;
 }
 // The service refuses truck routes over 1500 km in a straight line, counted along all stops
 const MAX=1450,xy=s=>[s.lon,s.lat],gap=(a,b)=>dist(xy(a),xy(b)),noWay=e=>e.status===400,span=l=>l.slice(1).reduce((s,x,i)=>s+gap(l[i],x),0);
@@ -246,8 +304,13 @@ export async function routes(stops,car,mode,first=()=>{},slow=()=>{}){
   if(old)return old;
   const opt=x=>({truck:{height:car.height,weight:car.weight,length:car.length,axle_count:car.axles,...x}});
   let whole=true,l;
+  const instead=async e=>{
+    if(!refused(e)||navigator.onLine===false)throw e;
+    try{return await spare(stops,sig)}catch(x){sig.throwIfAborted();throw noWay(x)?x:e}
+  };
+  if(shut())return instead(closed());
   try{l=await ways(stops,opt,mode!=='fast',sig,t=>{const{pts,cum}=line(t);first({pts,cum,runs:[],km:kms(t),sec:secs(t)})},()=>whole=false)}
-  catch(e){if(noWay(e))e.blame=await blame(stops,opt,sig).catch(()=>null);throw e}
+  catch(e){sig.throwIfAborted();if(!noWay(e))return instead(e);e.blame=await blame(stops,opt,sig).catch(()=>null);throw e}
   l.sort((p,q)=>secs(p.t)-secs(q.t));
   const use=[];
   for(const w of l){

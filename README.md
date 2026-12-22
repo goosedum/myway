@@ -36,6 +36,7 @@ Open the site in Chrome or Edge and click the install icon in the address bar. M
 - Tolls are approximate. You can change the rates in the Rates section.
 - Time is calculated for speeds up to 80 km/h and does not include driver's rest, traffic or border queues.
 - Closed roads and border crossings may be shown as open.
+- When the truck routing service is unavailable, the distance comes from a car routing service and is marked as such. Truck restrictions are not considered then, countries and tolls are approximate.
 
 ## Development
 
@@ -56,6 +57,7 @@ Then open http://localhost:8000.
 | `js/fuel.js` | diesel prices |
 | `js/lang.js` | language switch and English texts |
 | `js/store.js` | saving data |
+| `data/bounds.json` | outlines of Belarus and the nearest Russian regions |
 | `scripts/prices.py` | daily update of prices and the exchange rate |
 | `scripts/places.py` | monthly update of customs, parking, fuel stations and limits |
 
@@ -63,4 +65,4 @@ The site is published automatically after every change to `main`.
 
 ## Sources
 
-Map, roads and truck places: [OpenStreetMap](https://www.openstreetmap.org/copyright), extracts by [Geofabrik](https://download.geofabrik.de), [OpenFreeMap](https://openfreemap.org), [MapLibre](https://maplibre.org). Routing: [Valhalla](https://github.com/valhalla/valhalla) on the FOSSGIS server. Search: [GeoNames](https://www.geonames.org) (CC BY 4.0) and [Photon](https://photon.komoot.io). Diesel: the European Commission's [Weekly Oil Bulletin](https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en). Exchange rate: National Bank of Ukraine. Font: Manrope (OFL).
+Map, roads and truck places: [OpenStreetMap](https://www.openstreetmap.org/copyright), extracts by [Geofabrik](https://download.geofabrik.de), [OpenFreeMap](https://openfreemap.org), [MapLibre](https://maplibre.org). Routing: [Valhalla](https://github.com/valhalla/valhalla) and, as a spare, [OSRM](https://project-osrm.org) on the FOSSGIS servers. Search: [GeoNames](https://www.geonames.org) (CC BY 4.0) and [Photon](https://photon.komoot.io). Diesel: the European Commission's [Weekly Oil Bulletin](https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en). Exchange rate: National Bank of Ukraine. Font: Manrope (OFL).
