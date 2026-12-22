@@ -64,7 +64,7 @@ addEventListener('hashchange',show);
 
 /* ---------- hints ---------- */
 const HINT={
-  load:_('Коли фуру завантажують і коли розвантажують. Годину можна не вписувати. Звідси рахуються дні рейсу для зарплати водія: перший і останній день теж враховуються.'),
+  load:_('Коли фуру завантажують і коли розвантажують. Годину можна не вписувати. Звідси рахуються дні рейсу для зарплати водія: з 16 по 24 число це 8 днів.'),
   cargo:_('Скільки важить вантаж у цьому рейсі. Від нього залежать розхід солярки й дороги, якими можна їхати. Порожнє поле означає повну фуру. Їде без вантажу: впишіть 0.'),
   empty:_('Кілометри без вантажу: до місця завантаження або назад додому. Солярка на них теж витрачається, тому вони додаються до вартості рейсу.'),
   price:_('Сама ставиться середня ціна в країні, де точка А. Якщо заправляєтесь за іншою ціною, впишіть свою.'),
@@ -591,7 +591,7 @@ $('l-trips').onclick=e=>{
 function rates(){
   const cur=c=>{const f=FUEL[c],u=f.uah||f.eur*eur();return u};
   $('l-rates').innerHTML=`<div class="set"><h2>${_('Курс євро')}</h2><div class="g2"><label>${_('Гривень за 1 євро')}<input id="eur" inputmode="decimal" placeholder="${dot(INFO.eur)}" value="${esc(db.set.eur)}"></label><p class="mut">${_('Порожнє поле означає курс НБУ:')} ${fmt(INFO.eur,2)} ${_('на')} ${esc(INFO.eurDate)}.</p></div>
-  <h2>${_('Зарплата водія')}</h2><div class="g2"><label>${_('Відсоток від оплати рейсу')}<input id="wagePct" inputmode="decimal" placeholder="${WAGE.pct}" value="${esc(dot(db.set.wagePct))}"></label><label>${un(_('За кожен день рейсу, грн'))}<input id="wageDay" inputmode="decimal" placeholder="${field(String(WAGE.day))}" value="${esc(field(db.set.wageDay))}"></label></div><p class="mut">${_('Порожні поля означають')} ${WAGE.pct}% ${_('і')} ${uah(WAGE.day)}. ${_('Перший і останній день рейсу теж рахуються. Зміни діють для нових рейсів, записані в журнал лишаються як були.')}</p>
+  <h2>${_('Зарплата водія')}</h2><div class="g2"><label>${_('Відсоток від оплати рейсу')}<input id="wagePct" inputmode="decimal" placeholder="${WAGE.pct}" value="${esc(dot(db.set.wagePct))}"></label><label>${un(_('За кожен день рейсу, грн'))}<input id="wageDay" inputmode="decimal" placeholder="${field(String(WAGE.day))}" value="${esc(field(db.set.wageDay))}"></label></div><p class="mut">${_('Порожні поля означають')} ${WAGE.pct}% ${_('і')} ${uah(WAGE.day)}. ${_('Дні рахуються між датами: з 16 по 24 число це 8 днів, а рейс за один день це 1 день. Зміни діють для нових рейсів, записані в журнал лишаються як були.')}</p>
   <h2>${_('Дизель по країнах')}</h2><p class="mut">${_('Середні ціни з податками. ЄС: бюлетень Єврокомісії за')} ${esc(INFO.eu)}${_('. Україна: Мінфін, 21.12.2026. Молдова: гранична ціна ANRE на 22.12.2026. Ціни України й Молдови самі не оновлюються.')}</p></div>
   <div class="scroll"><table><thead><tr><th>${_('Країна')}</th><th class="r">${_('Євро за літр')}</th><th class="r">${_('Грн за літр')}</th><th></th></tr></thead><tbody>${Object.keys(FUEL).map(c=>`<tr><td>${esc(land(c))}</td><td class="r">${fmt(FUEL[c].eur||FUEL[c].uah/eur(),3)}</td><td class="r">${fmt(cur(c),2)}</td><td class="r"><button data-fuel="${c}">${_('Взяти в розрахунок')}</button></td></tr>`).join('')}</tbody></table></div>
   <div class="set"><h2>${_('Плата за дороги, євро за км')}</h2><p class="mut">${_('Орієнтовні ставки для Євро 5–6, 40 т, 5 осей, зібрані 22.12.2026. Впишіть свої, якщо знаєте точніші. Порожнє поле означає ставку програми.')}</p></div>

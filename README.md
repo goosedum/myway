@@ -12,7 +12,7 @@
 - **Comparison.** Fast, economical and other options side by side: kilometres, time, cost.
 - **Tolls.** Shows toll sections, borders and the approximate charge for each country.
 - **Trip calculation.** Diesel, empty run, tolls (with a tick box to leave them out), repairs and other costs, profit per kilometre.
-- **Driver's pay.** A percentage of the payment plus a sum for each day from loading to unloading, both days included. The profit is shown after it. The terms are set in the Rates section, and a confirmed trip keeps the ones it was counted with.
+- **Driver's pay.** A percentage of the payment plus a sum for each day from loading to unloading: from the 16th to the 24th is 8 days, a trip within one day is 1. The profit is shown after it. The terms are set in the Rates section, and a confirmed trip keeps the ones it was counted with.
 - **Consumption by load.** Each truck has its capacity and two figures, empty and full. The consumption of a trip lies between them in proportion to the cargo, and the empty run uses the empty one.
 - **Trucks and drivers.** Separate lists, with a driver assigned to each truck.
 - **Journal.** A table of confirmed trips that sorts by any column and filters by period, driver and truck. Every field can be corrected after the trip, with the truck and driver chosen from the lists. Trips without a driver are marked in red.
