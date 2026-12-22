@@ -5,21 +5,57 @@ on:
 permissions: {contents: write, actions: write}
 concurrency: {group: places}
 jobs:
-  places:
+  # The countries most trips go through, published first while the site has no places yet
+  main:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
-    steps:
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: east, countries: ukraine moldova romania}
+          - {part: baltic, countries: poland lithuania latvia estonia}
+          - {part: germany, countries: germany}
+    steps: &collect
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
       - name: Collect truck parking, fuel, customs and limits from OpenStreetMap
-        run: python scripts/places.py
-      - name: Commit and publish
+        run: python scripts/places.py collect ${{ matrix.part }} ${{ matrix.countries }}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'part-${{ matrix.part }}', path: 'parts/*.json', retention-days: 3}
+  rest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: centre, countries: czech-republic slovakia hungary austria switzerland}
+          - {part: balkans, countries: slovenia croatia serbia bosnia-herzegovina montenegro macedonia albania kosovo bulgaria greece turkey}
+          - {part: france, countries: france}
+          - {part: west, countries: belgium netherlands luxembourg denmark great-britain ireland-and-northern-ireland}
+          - {part: south, countries: italy spain portugal}
+          - {part: north, countries: sweden norway finland}
+    steps: *collect
+  first:
+    needs: main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'part-*', path: parts, merge-multiple: true}
+      - name: Publish if there are no places yet
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/places
-          git diff --cached --quiet && exit 0
-          git commit -m 'Update truck places'
-          git pull --rebase && git push
-          gh workflow run site.yml
+        run: test -f data/places/index.json || bash scripts/publish-places.sh
+  all:
+    needs: [first, rest]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'part-*', path: parts, merge-multiple: true}
+      - name: Publish
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: bash scripts/publish-places.sh
