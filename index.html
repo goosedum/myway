@@ -40,8 +40,9 @@
             <label>Вага вантажу, т <i class="tip" data-h="cargo"></i><input id="cargo" data-c inputmode="decimal"></label>
             <label>Порожній пробіг, км <i class="tip" data-h="empty"></i><input id="empty" data-c inputmode="decimal" placeholder="0"></label>
             <label class="suf" data-m="Солярка, грн за літр">Солярка, грн за літр <i class="tip" data-h="price"></i><input id="price" data-c inputmode="decimal"><small id="priceCc"></small></label>
+            <label>Замовник<select id="customer"></select></label>
             <label data-m="Оплата за рейс, грн">Оплата за рейс, грн <i class="tip" data-h="pay"></i><input id="pay" data-c inputmode="decimal"></label>
-            <label class="check"><input type="checkbox" id="tolls"><span>Враховувати платні дороги</span></label>
+            <label class="check full"><input type="checkbox" id="tolls"><span>Враховувати платні дороги</span></label>
           </div>
         </div>
         <div id="p-extra" role="tabpanel" hidden>
@@ -75,12 +76,14 @@
       <button type="button" id="q-reset">Скинути</button>
     </div>
     <div class="card" id="l-trips"></div></section>
+  <section id="v-customers" class="page" hidden><header><h1>Замовники</h1><button class="main" data-add="customers">Додати замовника</button></header><div class="card" id="l-customers"></div></section>
   <section id="v-trucks" class="page" hidden><header><h1>Машини</h1><button class="main" data-add="trucks">Додати машину</button></header><div class="card" id="l-trucks"></div></section>
   <section id="v-drivers" class="page" hidden><header><h1>Водії</h1><button class="main" data-add="drivers">Додати водія</button></header><div class="card" id="l-drivers"></div></section>
   <section id="v-rates" class="page" hidden><header><h1>Тарифи</h1></header><div class="card" id="l-rates"></div></section>
 </main>
 <dialog id="dlg" aria-labelledby="dlgT"><form id="form" novalidate><h2 id="dlgT"></h2><div id="fields" class="g2"></div><p id="ferr" role="alert"></p><div class="act"><button type="button" id="cancel">Скасувати</button><button class="main">Зберегти</button></div></form></dialog>
-<dialog id="ask" aria-labelledby="askT"><form method="dialog"><h2 id="askT">Видалити рейс?</h2><p id="askWhat"></p><div class="act"><button value="no" autofocus>Скасувати</button><button class="danger" value="yes">Видалити</button></div></form></dialog>
+<dialog id="ask" aria-labelledby="askT"><form method="dialog"><h2 id="askT"></h2><p id="askWhat"></p><div class="act"><button value="no" autofocus>Скасувати</button><button class="danger" value="yes">Видалити</button></div></form></dialog>
+<dialog id="doc" aria-labelledby="docT"><form id="docForm" autocomplete="off" novalidate><h2 id="docT"></h2><p id="docWhat"></p><label><span id="docL"></span><input id="ttn" maxlength="60" aria-describedby="docErr"></label><p id="docErr" role="alert"></p><div class="act"><button type="button" class="link" id="skip"></button><button type="button" id="docNo">Скасувати</button><button class="main">Підтвердити</button></div></form></dialog>
 <div id="tip" role="tooltip" popover="manual"></div>
 <div id="msg" role="status" hidden><span></span><button hidden>Повернути</button></div>
 <script src="vendor/maplibre-gl.js" defer></script>

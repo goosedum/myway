@@ -16,4 +16,5 @@ const plural=new Intl.PluralRules(lang==='en'?'en':'uk');
 export const inDays=n=>`${fmt(n,1)} ${{one:_('день'),few:_('дні'),many:_('днів'),other:_('дня')}[plural.select(n)]}`;
 const lands=new Intl.DisplayNames([lang],{type:'region'});
 export const land=c=>{try{return lands.of(c)}catch{return c||'?'}};
-export const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+export const today=(d=new Date())=>{const p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+export const dmy=s=>s.split('-').reverse().join('.');

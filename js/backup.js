@@ -7,7 +7,7 @@ export const able='showSaveFilePicker'in window;
 export const copy={state:'off',name:'',at:0};
 let file=null,last='',timer,job=Promise.resolve(),tell=()=>{};
 try{copy.at=+localStorage.getItem(AT)||0}catch{}
-export const empty=(d=db)=>!d.trips?.length&&!d.trucks?.length&&!d.drivers?.length;
+export const empty=(d=db)=>!d.trips?.length&&!d.trucks?.length&&!d.drivers?.length&&!d.customers?.length;
 export const stale=()=>Date.now()-copy.at>WEEK;
 export const text=()=>JSON.stringify(db,null,2);
 export function mark(){copy.at=Date.now();try{localStorage.setItem(AT,copy.at)}catch{}tell()}
