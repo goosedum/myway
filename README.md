@@ -19,6 +19,7 @@
 - **Journal.** Confirmed trips, each in two lines: dates, route, customer, driver, truck and the money that leads to the profit. A click on a trip turns it into fields that stand in the same columns, so everything can be corrected right where it is read, and a click on a figure goes straight to its field. The table sorts by any value and filters by period, driver and truck, with the totals always on the screen. Trips without a driver are marked in red.
 - **Customers.** A trip is tied to a customer, chosen or added right in the route form or in the journal. Each customer unfolds into its trips with three ticks: our documents sent, theirs sent, trip paid. A tick for documents asks for the tracking number of the parcel. A trip glows yellow until all three are set, then green, and three days later it moves to the customer's archive. Next to each customer is the number of trips that are not ready yet. The journal shows the same light and whether the trip is paid, and buttons lead from the customer to the trip and back.
 - **Along the way.** Customs offices, truck parking, truck fuel stations, height and weight limits. In Italy, Spain and Portugal truck stations are rarely marked on the map, so ordinary ones right by the road are shown too, with a warning.
+- **Where the trucks are.** If they have GPS trackers and you watch them in Wialon, MyWay shows them on its map: moving or standing, the speed and the time of the last signal.
 - **Diesel prices.** The average price of the country where the trip starts is filled in by itself and can be changed. Prices by European country, with the National Bank of Ukraine euro rate.
 - **Two languages, two currencies.** Ukrainian and English, hryvnia and euro, switched at the bottom of the side menu.
 
@@ -31,6 +32,8 @@
 ## Where your data is kept
 
 Only in your browser, saved automatically after every change. There is no server and no sign-up, and your trips never reach this repository. Clearing the site's data in the browser deletes them, so keep a copy in a file: in Chrome and Edge the program can rewrite the chosen file after every change, in other browsers it reminds you to download one. The copy is set up in the Rates section, and the same file moves the data to another computer.
+
+GPS is off until you connect it on the Trucks page. You sign in on the site of your own GPS service, and MyWay gets a key for watching only the trackers of that account. The key and the positions stay in this browser, the key is not in the copy either.
 
 To find a route, the coordinates of the stops and the truck's dimensions are sent to the open services listed below.
 
@@ -66,6 +69,7 @@ Then open http://localhost:8000.
 | `js/map.js` | map |
 | `js/tolls.js` | toll rules and rates |
 | `js/fuel.js` | diesel prices |
+| `js/gps.js` | positions of the trucks from Wialon |
 | `js/lang.js` | language switch and English texts |
 | `js/store.js` | saving data |
 | `js/backup.js` | copy of the data in a file |

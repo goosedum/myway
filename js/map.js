@@ -3,8 +3,9 @@ import{_,lang}from'./lang.js';
 export const KINDS={toll:{n:_('Платні дороги'),c:'#c2185b'},border:{n:_('Кордони'),c:'#1d4ed8'},customs:{n:_('Митниці'),c:'#6d28d9'},parking:{n:_('Стоянки для вантажівок'),c:'#0e7490'},fuel:{n:_('Заправки для вантажівок'),c:'#a16207'},limit:{n:_('Обмеження висоти й маси'),c:'#b91c1c'}};
 const on=Object.fromEntries(Object.keys(KINDS).map(k=>[k,true]));
 let map,ready=false,ends=[],pins=[],popup,cb,last=null,lastMarks=[],lastStops=[],lines=0;
-$('layers').lastElementChild.innerHTML=Object.entries(KINDS).map(([k,v])=>`<label><input type="checkbox" id="ly-${k}" data-k="${k}" checked><i style="background:${v.c}"></i>${v.n}</label>`).join('')+'<p class="mut" id="lnote"></p>';
-$('layers').onchange=e=>{on[e.target.dataset.k]=e.target.checked;marks(lastMarks);tolls()};
+$('layers').lastElementChild.innerHTML=Object.entries(KINDS).map(([k,v])=>`<label><input type="checkbox" id="ly-${k}" data-k="${k}" checked><i style="background:${v.c}"></i>${v.n}</label>`).join('')+`<label id="ly-gps" hidden><input type="checkbox" data-k="gps" checked><i class="gpsdot"></i>${_('Мої фури зараз')}</label><p class="mut" id="lnote"></p>`;
+on.gps=true;
+$('layers').onchange=e=>{on[e.target.dataset.k]=e.target.checked;if(e.target.dataset.k==='gps')return drawFleet();marks(lastMarks);tolls()};
 export const note=t=>$('lnote').textContent=t;
 const broken=t=>{const p=document.createElement('p');p.className='none';p.textContent=t;$('map').replaceChildren(p)};
 export function start(c){
@@ -36,7 +37,8 @@ export function start(c){
     if(map.getLayer('background'))map.setPaintProperty('background','background-color','#f7f7f4');
     ready=true;if(last)draw(...last,true);
   });
-  stops(lastStops);marks(lastMarks);
+  map.on('zoomend',drawFleet);
+  stops(lastStops);marks(lastMarks);drawFleet();
 }
 export const say=html=>{if(last)last[2]=html;popup?.setHTML(html)};
 export const resize=()=>map?.resize();
@@ -51,6 +53,30 @@ export function marks(l){
   lastMarks=l;if(!map)return;pins.forEach(m=>m.remove());pins=[];
   for(const p of l){if(!on[p.k])continue;const b=document.createElement('button');b.type='button';b.className='pin';b.style.background=KINDS[p.k].c;b.setAttribute('aria-label',p.t);if(p.plain){b.classList.add('plain');b.style.color=KINDS[p.k].c}
     pins.push(new maplibregl.Marker({element:b}).setLngLat(p.at).setPopup(new maplibregl.Popup({offset:10}).setHTML(`${esc(p.t)}<br><span class="mut">${p.plain?'':KINDS[p.k].n+', '}${fmt(p.km)} ${_('км від початку')}</span>`)).addTo(map))}
+}
+/* The user's trucks: {id, name, at, course, kind, text}. Those that would cover each other share one mark with all the names */
+let fleet=[],carts=[],card=null,shownId=null;
+const inside=g=>g.map(u=>`<p><b>${esc(u.name)}</b><br>${esc(u.text)}</p>`).join('');
+function drawFleet(){
+  if(!map)return;carts.forEach(m=>m.remove());carts=[];const groups=[];
+  if(on.gps)for(const u of fleet){const p=map.project(u.at),g=groups.find(g=>Math.abs(g.p.x-p.x)<70&&Math.abs(g.p.y-p.y)<30);g?g.push(u):groups.push(Object.assign([u],{p}))}
+  for(const g of groups){
+    const b=document.createElement('button'),k=['go','stand','old'].find(k=>g.some(u=>u.kind===k)),one=g.length===1&&k==='go';
+    b.type='button';b.className='cart '+k;b.innerHTML=`<i>${one?`<svg viewBox="0 0 12 12" style="transform:rotate(${Math.round(g[0].course)}deg)"><path d="M6 1 10 11 6 8.500 2 11z"/></svg>`:g.length>1?g.length:''}</i><span>${g.map(u=>esc(u.name)).join('<br>')}</span>`;
+    b.setAttribute('aria-label',g.map(u=>`${u.name}: ${u.text}`).join('. '));b.onclick=()=>openCard(g);
+    carts.push(new maplibregl.Marker({element:b,anchor:'left',offset:[-11,0]}).setLngLat(g[0].at).addTo(map));
+  }
+  const g=shownId!=null&&groups.find(g=>g.some(u=>u.id===shownId));if(g)card.setLngLat(g[0].at).setHTML(inside(g));else card?.remove();
+}
+function openCard(g){
+  card?.remove();card=new maplibregl.Popup({offset:14,className:'cartcard'}).setLngLat(g[0].at).setHTML(inside(g)).addTo(map);
+  shownId=g[0].id;card.on('close',()=>shownId=null);
+}
+export function trucks(l,known){fleet=l;$('ly-gps').hidden=!known;drawFleet()}
+export function look(id){
+  const u=fleet.find(u=>u.id===id);if(!u||!map)return;
+  if(!on.gps)on.gps=$('ly-gps').firstElementChild.checked=true;
+  map.jumpTo({center:u.at,zoom:Math.max(map.getZoom(),13)});drawFleet();openCard([u]);
 }
 const geo=c=>({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:c}});
 export function clear(){

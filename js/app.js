@@ -10,6 +10,7 @@ import*as backup from'./backup.js';
 import*as customers from'./customers.js';
 import*as costs from'./costs.js';
 import{reshape,stuck}from'./motion.js';
+import*as track from'./gps.js';
 
 const DIM={height:4,length:16.5,axles:5,euro:6};
 const driver=id=>db.drivers.find(d=>d.id===id),truck=id=>db.trucks.find(t=>t.id===id);
@@ -373,9 +374,9 @@ function fill(){
 /* ---------- trucks and drivers ---------- */
 const btns=(k,id)=>`<button data-edit="${k}" data-id="${esc(id)}">${_('Редагувати')}</button> <button data-del="${k}" data-id="${esc(id)}">${_('Видалити')}</button>`;
 function lists(){
-  $('l-trucks').innerHTML=db.trucks.length?`<div class="scroll"><table><thead><tr><th>${_('Назва')}</th><th>${_('Марка')}</th><th class="r">${_('Розхід, л на 100 км')}</th><th>${_('Параметри')}</th><th>${_('Водій')}</th><th></th></tr></thead><tbody>${db.trucks.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.make)||'—'}</td><td class="r nw">${fmt(t.rate,1)}${t.full&&t.full!==t.rate?` – ${fmt(t.full,1)}`:''}</td><td>${t.cap?`${_('вантаж до')} ${fmt(t.cap,1)} ${_('т,')} `:''}${_('вага')} ${fmt(tare(t),1)} ${_('т,')} ${t.axles||DIM.axles} ${_('осей, Євро')} ${t.euro||DIM.euro}</td><td>${esc(driver(t.driver)?.name)||_('Не вибраний')}</td><td class="r"><button data-costs="${esc(t.id)}">${_('Переглянути витрати')}</button> ${btns('trucks',t.id)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="none"><p>${_('Машин ще немає. Додайте першу, щоб рахувати вартість рейсів.')}</p></div>`;
+  $('l-trucks').innerHTML=db.trucks.length?`<div class="scroll"><table><thead><tr><th>${_('Назва')}</th><th>${_('Марка')}</th><th class="r">${_('Розхід, л на 100 км')}</th><th>${_('Параметри')}</th><th>${_('Водій')}</th><th></th></tr></thead><tbody>${db.trucks.map(t=>`<tr><td>${esc(t.name)}<button type="button" class="link gps" data-gps="${esc(t.id)}" title="${_('Показати на карті')}" hidden></button></td><td>${esc(t.make)||'—'}</td><td class="r nw">${fmt(t.rate,1)}${t.full&&t.full!==t.rate?` – ${fmt(t.full,1)}`:''}</td><td>${t.cap?`${_('вантаж до')} ${fmt(t.cap,1)} ${_('т,')} `:''}${_('вага')} ${fmt(tare(t),1)} ${_('т,')} ${t.axles||DIM.axles} ${_('осей, Євро')} ${t.euro||DIM.euro}</td><td>${esc(driver(t.driver)?.name)||_('Не вибраний')}</td><td class="r"><button data-costs="${esc(t.id)}">${_('Переглянути витрати')}</button> ${btns('trucks',t.id)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="none"><p>${_('Машин ще немає. Додайте першу, щоб рахувати вартість рейсів.')}</p></div>`;
   $('l-drivers').innerHTML=db.drivers.length?`<div class="scroll"><table><thead><tr><th>${_("Ім'я")}</th><th>${_('Телефон')}</th><th>${_('Примітка')}</th><th>${_('Машина')}</th><th></th></tr></thead><tbody>${db.drivers.map(d=>`<tr><td>${esc(d.name)}</td><td class="nw">${esc(d.phone)||'—'}</td><td>${esc(d.note)||'—'}</td><td>${esc(db.trucks.filter(t=>t.driver===d.id).map(t=>t.name).join(', '))||'—'}</td><td class="r">${btns('drivers',d.id)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="none"><p>${_('Водіїв ще немає. Додайте водія, щоб вибирати його для машини.')}</p></div>`;
-  customers.draw();costs.draw();
+  customers.draw();costs.draw();drawGps();
 }
 $('l-trucks').addEventListener('click',e=>{const id=e.target.closest('button')?.dataset.costs;if(id)costs.show(id)});
 // Takes an item out of a list. It is looked up by its id at that very moment: another window may have changed the data meanwhile
@@ -395,6 +396,7 @@ function form(kind,id,to){
   const T=kind==='trucks',o=db[kind].find(x=>x.id===id)||{};editing={kind,id,to};
   $('dlgT').textContent=(id?`${_('Редагувати')} `:`${_('Додати')} `)+{trucks:_('машину'),drivers:_('водія'),customers:_('замовника')}[kind];$('ferr').textContent='';
   $('fields').innerHTML=T?inp('name',_('Назва або номер'),o.name,'full')+inp('make',_('Марка'),o.make)+inp('cap',`${_('Вантажопідйомність, т')} ${hint('cap')}`,dot(o.cap),'num')+inp('rate',`${_('Розхід порожньої, л/100 км')} ${hint('rate')}`,dot(o.rate),'num')+inp('full',`${_('Розхід повної, л/100 км')} ${hint('full')}`,dot(o.full),'num')+sel('driver',_('Водій'),[['',_('Не вибраний')],...db.drivers.map(d=>[d.id,d.name])],o.driver||'','full')
+    +(track.gps.units.length?sel('unit',_('GPS трекер'),[['',_('Знайти за номером машини')],...track.gps.units.map(u=>[u.id,u.name])],o.unit||'','full'):'')
     +inp('tare',`${_('Вага фури без вантажу, т')} ${hint('tare')}`,dot(tare(o)),'num')+sel('axles',`${_('Осі')} ${hint('axles')}`,[[5,_('5 або більше')],[4,'4'],[3,'3'],[2,'2']],o.axles||DIM.axles)+inp('height',_('Висота, м'),dot(o.height||DIM.height),'num')+inp('length',_('Довжина, м'),dot(o.length||DIM.length),'num')+sel('euro',`${_('Екологічний клас')} ${hint('euro')}`,[[6,_('Євро 6')],[5,_('Євро 5')],[4,_('Євро 4')],[3,_('Євро 3 і старші')]],o.euro||DIM.euro,'full')
     :kind==='customers'?inp('name',_('Назва фірми'),o.name,'full')+inp('phone',_('Телефон'),o.phone)+inp('edrpou',_('Код ЄДРПОУ'),o.edrpou)+inp('contact',_("Ім'я логіста"),o.contact,'full')
     :inp('name',_("Ім'я"),o.name,'full')+inp('phone',_('Телефон'),o.phone,'full')+inp('note',_('Примітка'),o.note,'full');
@@ -405,7 +407,7 @@ $('form').onsubmit=e=>{
   if(!val('name'))return fail('name',{trucks:_('Вкажіть назву машини.'),drivers:_("Вкажіть ім'я водія."),customers:_('Вкажіть назву фірми.')}[kind]);
   let o;
   if(kind==='trucks'){
-    o={name:val('name'),make:val('make'),driver:val('driver'),axles:+val('axles'),euro:+val('euro')};
+    o={name:val('name'),make:val('make'),driver:val('driver'),axles:+val('axles'),euro:+val('euro')};if($('f-unit'))o.unit=val('unit');
     for(const[k,n,max]of[['rate',_('розхід порожньої фури'),150],['tare',_('вагу фури'),60],['height',_('висоту'),5],['length',_('довжину'),30]]){o[k]=num(typed(val(k)));if(!(o[k]>0))return fail(k,`${_('Вкажіть')} ${n} ${_('числом, більшим за нуль.')}`);if(o[k]>max)return fail(k,`${_('Завелике число. Найбільше значення:')} ${max}.`)}
     for(const[k,n,max]of[['cap',_('вантажопідйомність'),100],['full',_('розхід повної фури'),150]]){
       o[k]=num(typed(val(k)));if(!val(k)&&(k==='cap'||!o.cap)){delete o[k];continue}
@@ -438,6 +440,31 @@ document.addEventListener('click',e=>{
     if(!n)go();else if(d.del==='customers')sure(_('Видалити замовника?'),`${o.name}. ${_('Рейси лишаться в журналі, але вже без замовника:')} ${n}.`,go);
     else sure(_('Видалити машину?'),`${o.name}. ${_('Разом із нею видаляться записані витрати:')} ${n}.`,go);
   }
+});
+
+/* ---------- GPS ---------- */
+const gps=track.gps;let gpsHtml='';
+function drawGps(){
+  const mine=new Map(db.trucks.map(t=>[track.unitOf(t),t]));
+  view.trucks(gps.units.filter(u=>u.at).map(u=>({...u,...track.now(u),name:mine.get(u)?.name||u.name})),!!gps.units.length);
+  document.querySelectorAll('[data-gps]').forEach(b=>{const t=truck(b.dataset.gps),u=t&&track.unitOf(t),n=u&&track.now(u);b.hidden=!u;if(u){b.textContent=n.text;b.className='link gps '+n.kind;b.disabled=!u.at}});
+  const s=gps.state,host=`<b>${esc(gps.host)}</b>`,off=`<button type="button" data-g="stop">${_('Відключити')}</button>`,alone=gps.units.filter(u=>!mine.has(u)).map(u=>u.name),p=n=>String(n).padStart(2,'0'),d=new Date(gps.at);
+  const html=`<div class="set"><h2>${_('Де зараз фури')}</h2>`+(s==='off'||s==='over'?`${s==='over'?`<p class="warn">${_('Доступ до трекерів закінчився. Увійдіть ще раз.')}</p>`:`<p class="mut">${_('Якщо на фурах стоять трекери й ви дивитесь їх у Wialon, програма покаже ці фури на своїй карті. Впишіть адресу сайту, де ви їх дивитесь, і увійдіть там як завжди. Пароль вводиться на тому сайті, MyWay його не бачить.')}</p>`}
+    <form id="gpsForm" class="gpsrow" novalidate><label>${_('Адреса сайту з трекерами')}<input id="gpsHost" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="gps.example.com" value="${esc(gps.host)}"></label><button class="main">${_('Підключити')}</button>${s==='over'?off:''}</form><p id="gpsErr" class="warn" role="alert"></p>`
+    :s==='wait'?`<p>${_('Увійдіть у вікні, що відкрилося:')} ${host}.</p><p><button type="button" data-g="cancel">${_('Скасувати')}</button></p>`
+    :`<p role="status">${s==='start'?`${_('Підключаємось:')} ${host}…`:s==='lost'?`<span class="warn">${host} ${_('не відповідає. Програма спробує ще раз сама.')}</span>`:`${_('Підключено:')} ${host}. ${_('Трекерів:')} ${gps.units.length}. ${_('Оновлено о')} ${p(d.getHours())}:${p(d.getMinutes())}.`}</p>
+    ${alone.length?`<p class="mut">${_("Не прив'язані до машин:")} ${esc(alone.join(', '))}. ${_('Впишіть номер у назву машини або виберіть трекер у її картці.')}</p>`:''}<p class="mut">${_('Поки програма відкрита, місце фур оновлюється кожні пів хвилини. Доступ зберігається тільки в цьому браузері, у копію даних він не потрапляє.')}</p><p>${off}</p>`)+'</div>';
+  if(html!==gpsHtml)$('l-gps').innerHTML=gpsHtml=html;
+}
+$('l-gps').addEventListener('submit',e=>{
+  e.preventDefault();const h=track.hostOf($('gpsHost').value);
+  if(!h){$('gpsErr').textContent=_('Впишіть адресу, наприклад gps.example.com.');return $('gpsHost').focus()}
+  if(!track.connect(h))say(_('Браузер не дав відкрити вікно входу. Дозвольте спливаючі вікна для цього сайту.'));
+});
+$('l-gps').addEventListener('click',e=>{const k=e.target.closest('[data-g]')?.dataset.g;if(k)track[k]()});
+$('l-trucks').addEventListener('click',e=>{
+  const t=truck(e.target.closest('[data-gps]')?.dataset.gps),u=t&&track.unitOf(t);if(!u)return;
+  addEventListener('hashchange',()=>{$('map').scrollIntoView({block:'nearest'});view.look(u.id)},{once:true});location.hash='route';
 });
 
 /* ---------- journal ---------- */
@@ -751,7 +778,7 @@ costs.start({say,keep});customers.start({say,btns,jump,save:()=>{keep();lists();
 all();tab('way');show();
 if(broken)keep();else $('saved').textContent=_('Усе зберігається саме');
 fresh().then(ok=>{let add=false;for(const t of db.trips)if(!t.eur){t.eur=eur();add=true}if(add)keep();if(ok&&autoPrice())setPrice(db.calc.fuel.cc);if(ok||add){units();rates();trips();fill();if(found.length)about()}});
-backup.start(drawCopy);
+backup.start(drawCopy);track.start(drawGps);
 onOutside(()=>{texts=stops().map(s=>s?.label||'');all()});
 rename(stops()).then(ok=>{if(ok){texts=stops().map((s,i)=>s?.label||texts[i]);keep();drawStops()}if(stops().every(Boolean)&&!found.length&&!busy)build(true)});
 $('lang').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.value===lang);b.onclick=()=>b.value!==lang&&setLang(b.value)});
