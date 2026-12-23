@@ -106,6 +106,7 @@ nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-wi
 .cartcard p+p{margin-top:8px}.cartcard .maplibregl-popup-content b{font-size:15px}
 #layers .gpsdot{background:#1f5fbf;width:15px;height:15px;margin-left:-1px}
 .gps{--c:#5b6763;display:block;white-space:nowrap;min-height:26px;padding:0;font-size:13px;font-weight:500;color:var(--c);text-align:left}.gps::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--c)}.gps:not(:disabled):hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1340px){.gps{white-space:normal}}
 #l-gps{margin-top:16px}.gpsrow{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.gpsrow label{flex:0 1 340px}#gpsErr:empty{display:none}
 .ghost{width:18px;height:18px;border-radius:50%;background:#fff;border:5px solid var(--acc);box-shadow:0 2px 8px #0006;pointer-events:none}
 .mk.a{background:var(--acc)}
