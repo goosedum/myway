@@ -1,4 +1,4 @@
-"""Updates data/live.json: EU diesel prices (Weekly Oil Bulletin) and the NBU euro rate."""
+"""Updates data/live.json: EU diesel prices (Weekly Oil Bulletin) and the NBU rates of the euro and the dollar."""
 import datetime as dt, io, json, pathlib, re, urllib.request
 import openpyxl
 F = pathlib.Path(__file__).parent.parent / 'data/live.json'
@@ -13,9 +13,9 @@ def as_day(c):
 d = json.loads(F.read_text())
 errors = []
 try:
-    j = json.loads(get('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=EUR&json'))[0]
-    assert 20 < j['rate'] < 200
-    d['eur'], d['eurDate'] = round(j['rate'], 4), j['exchangedate']
+    eur, usd = (json.loads(get(f'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode={c}&json'))[0] for c in ('EUR', 'USD'))
+    assert 20 < eur['rate'] < 200 and 20 < usd['rate'] < 200
+    d['eur'], d['usd'], d['eurDate'] = round(eur['rate'], 4), round(usd['rate'], 4), eur['exchangedate']
 except Exception as e: errors.append(f'NBU: {e!r}')
 try:
     html = get(PAGE).decode('utf-8', 'replace')

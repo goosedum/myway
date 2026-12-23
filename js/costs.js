@@ -1,10 +1,10 @@
 // Expenses of a truck, mostly repairs: the window with the list, its period and order, adding and correcting
 import{_}from'./lang.js';
-import{$,esc,uid,num,typed,dot,dmy,today,dated,SPAN,spanOf}from'./util.js';
+import{$,esc,uid,dot,dmy,today,dated,SPAN,spanOf}from'./util.js';
 import{db}from'./store.js';
-import{cur,eur,cash,unit,MAX,tooBig}from'./money.js';
+import{cur,course,courseOf,val,put,cash,unit,MAX,tooBig}from'./money.js';
 
-/* A truck keeps its expenses in `costs`: {id, date, name, sum in hryvnia, eur: the euro rate when it was entered}.
+/* A truck keeps its expenses in `costs`: {id, date, name, sum in hryvnia, eur and usd: the rates when it was entered}.
    They belong to the truck and are not counted in the profit of its trips. */
 // The most frequent repairs by the statistics of roadside and warranty repairs, tyres and brakes first
 const USUAL=[_('Шини'),_('Гальма'),_('Масло й фільтри'),_('Електрика'),_('Акумулятор'),_('Двигун'),_('Система AdBlue'),_('Охолодження'),_('Зчеплення'),_('Ходова'),_('Пневмоподушки'),_('Причіп')];
@@ -14,7 +14,7 @@ let on; // from the main script: say, keep
 let truck='',key='date',dir=-1,editing='',added=''; // ids of the truck, of the expense being corrected and of the one just saved
 const F={from:'',to:''};
 const its=(id=truck)=>db.trucks.find(t=>t.id===id),typing=()=>!$('cost').hidden;
-const figure=c=>dot(String(+(cur==='eur'?c.sum/c.eur:c.sum).toFixed(2)));
+const figure=c=>dot(String(+(c.sum/courseOf(c)[cur]).toFixed(2)));
 
 export function start(o){on=o;$('c-usual').innerHTML=USUAL.map(n=>`<button type="button">${n}</button>`).join('')}
 export function show(id){truck=id;key='date';dir=-1;F.from=F.to=added='';close();$('costs').showModal();draw();$('addCost').focus()}
@@ -24,11 +24,11 @@ export function draw(){
   $('costsWho').textContent=[t.name,t.make].filter(Boolean).join(', ');
   $('c-filter').hidden=typing()||!all.length;$('c-from').value=F.from;$('c-to').value=F.to;$('c-span').value=spanOf(F.from,F.to);
   const head=(k,n,r='')=>`<th${r} aria-sort="${k===key?dir>0?'ascending':'descending':'none'}"><button data-by="${k}">${n}${k===key?dir>0?' ↑':' ↓':''}</button></th>`;
-  $('c-list').innerHTML=l.length?`<table><thead><tr>${head('date',_('Дата'))}${head('name',_('Назва'))}${head('sum',`${_('Ціна')}, ${unit()}`,' class="r"')}<th></th></tr></thead><tbody>${l.map(c=>`<tr${c.id===added?' class="lit"':''}><td class="nw">${dmy(c.date)}</td><td>${esc(c.name)}</td><td class="r">${cash(c.sum,c.eur,2)}</td><td class="r"><button data-fix="${esc(c.id)}">${_('Редагувати')}</button> <button data-cut="${esc(c.id)}">${_('Видалити')}</button></td></tr>`).join('')}</tbody></table>`
+  $('c-list').innerHTML=l.length?`<table><thead><tr>${head('date',_('Дата'))}${head('name',_('Назва'))}${head('sum',`${_('Ціна')}, ${unit()}`,' class="r"')}<th></th></tr></thead><tbody>${l.map(c=>`<tr${c.id===added?' class="lit"':''}><td class="nw">${dmy(c.date)}</td><td>${esc(c.name)}</td><td class="r">${cash(c.sum,courseOf(c),2)}</td><td class="r"><button data-fix="${esc(c.id)}">${_('Редагувати')}</button> <button data-cut="${esc(c.id)}">${_('Видалити')}</button></td></tr>`).join('')}</tbody></table>`
     :`<div class="none"><p>${all.length?_('За цей період витрат немає.'):_('Витрат ще немає. Додайте першу.')}</p></div>`;
-  // Every expense counts in euros at its own rate
-  const rate=eur(),sum=l.reduce((s,c)=>s+(cur==='eur'?c.sum/c.eur*rate:c.sum),0);
-  $('c-total').innerHTML=l.length?`${F.from||F.to?_('Разом за період'):_('Разом')}: <b>${cash(sum,rate,2)} ${unit()}</b> <small>${_('витрат:')} ${l.length}</small>`:'';
+  // Every expense counts in euros and dollars at its own rate
+  const r=course(),sum=l.reduce((s,c)=>s+c.sum/courseOf(c)[cur]*r[cur],0);
+  $('c-total').innerHTML=l.length?`${F.from||F.to?_('Разом за період'):_('Разом')}: <b>${cash(sum,r,2)} ${unit()}</b> <small>${_('витрат:')} ${l.length}</small>`:'';
 }
 /* ---------- adding and correcting ---------- */
 function open(c){
@@ -48,10 +48,10 @@ $('cost').onsubmit=e=>{
   if(!dated(date))return fail('c-date',_('Вкажіть дату витрати.'));
   if(!name)return fail('c-name',_('Впишіть назву або виберіть її нижче.'));
   // An untouched price is kept as it is, without rounding
-  const old=t.costs?.find(c=>c.id===editing),rate=old?.eur||eur(),sum=old&&raw===figure(old)?old.sum:num(typed(raw))*(cur==='eur'?rate:1);
+  const old=t.costs?.find(c=>c.id===editing),r=old?courseOf(old):course(),sum=old&&raw===figure(old)?old.sum:val(put(raw),r);
   if(!raw||Number.isNaN(sum))return fail('c-sum',_('Вкажіть ціну числом, не менше нуля.'));
-  if(sum>MAX.sum)return fail('c-sum',tooBig('sum',true,rate));
-  const o=old||{id:uid(),eur:rate};Object.assign(o,{date,name,sum});if(!old)(t.costs??=[]).push(o);
+  if(sum>MAX.sum)return fail('c-sum',tooBig('sum',true,r));
+  const o=old||{id:uid()};Object.assign(o,{date,name,sum,eur:r.eur,usd:r.usd});if(!old)(t.costs??=[]).push(o);
   if(F.from&&date<F.from||F.to&&date>F.to)F.from=F.to=''; // the saved expense must be seen
   added=o.id;on.keep();leave();$('c-list').querySelector('.lit').scrollIntoView({block:'nearest'});
 };
@@ -61,7 +61,7 @@ $('c-list').onclick=e=>{
   if(d.fix)open(l.find(c=>c.id===d.fix));
   if(d.cut){
     const id=truck,at=l.findIndex(c=>c.id===d.cut),[c]=l.splice(at,1);close();on.keep();draw();
-    on.say(`${_('Видалено')}: ${c.name}, ${cash(c.sum,c.eur,2)} ${unit()}.`,()=>{const t=its(id);if(!t)return;(t.costs??=[]).splice(at,0,c);on.keep();draw()});
+    on.say(`${_('Видалено')}: ${c.name}, ${cash(c.sum,courseOf(c),2)} ${unit()}.`,()=>{const t=its(id);if(!t)return;(t.costs??=[]).splice(at,0,c);on.keep();draw()});
   }
 };
 $('c-filter').onchange=e=>{

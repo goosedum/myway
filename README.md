@@ -20,8 +20,8 @@
 - **Customers.** A trip is tied to a customer, chosen or added right in the route form or in the journal. Each customer unfolds into its trips with three ticks: our documents sent, theirs sent, trip paid. A tick for documents asks for the tracking number of the parcel. A trip glows yellow until all three are set, then green, and three days later it moves to the customer's archive. Next to each customer is the number of trips that are not ready yet. The journal shows the same light and whether the trip is paid, and buttons lead from the customer to the trip and back.
 - **Along the way.** Customs offices, truck parking, truck fuel stations, height and weight limits. In Italy, Spain and Portugal truck stations are rarely marked on the map, so ordinary ones right by the road are shown too, with a warning.
 - **Where the trucks are.** If they have GPS trackers and you watch them in Wialon, MyWay shows them on its map: moving or standing, the speed and the time of the last signal. A trip opened from the journal shows its route with only its own truck.
-- **Diesel prices.** The average price of the country where the trip starts is filled in by itself and can be changed. Prices by European country, with the National Bank of Ukraine euro rate.
-- **Two languages, two currencies.** Ukrainian and English, hryvnia and euro, switched at the bottom of the side menu.
+- **Diesel prices.** The average price of the country where the trip starts is filled in by itself and can be changed. Prices by European country, with the National Bank of Ukraine rates of the euro and the dollar.
+- **Two languages, three currencies.** Ukrainian and English, hryvnia, euro and US dollar, switched at the bottom of the side menu.
 
 ![Trip journal](docs/journal.png)
 

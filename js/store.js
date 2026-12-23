@@ -13,7 +13,7 @@ function recount(t){
   }
 }
 export function normal(d){
-  d.trips??=[];d.customers??=[];d.set??={};d.set.eur??='';d.set.rates??={};delete d.set.hideTolls;d.set.wagePct??='';d.set.wageDay??='';
+  d.trips??=[];d.customers??=[];d.set??={};d.set.eur??='';d.set.usd??='';d.set.rates??={};delete d.set.hideTolls;d.set.wagePct??='';d.set.wageDay??='';
   d.calc={...blank(),...d.calc};
   if(!Array.isArray(d.calc.stops)||d.calc.stops.length<2)d.calc.stops=[null,null];
   d.trips.forEach(recount);

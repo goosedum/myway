@@ -186,9 +186,7 @@ const EN={
  "Згорнути": "Collapse",
  "Усі дані рейсу": "All data of the trip",
  "Рейс видалено.": "Trip deleted.",
- "Курс євро": "Euro exchange rate",
  "Гривень за 1 євро": "UAH for 1 euro",
- "Порожнє поле означає курс НБУ:": "An empty field means the National Bank of Ukraine rate:",
  "на": "on",
  "Дизель по країнах": "Diesel by country",
  "Середні ціни з податками. ЄС: бюлетень Єврокомісії за": "Average prices including taxes. EU: European Commission bulletin of",
@@ -507,7 +505,13 @@ const EN={
  "Рейс відкрито на карті й у розрахунку.": "Trip opened on the map and in the calculation.",
  "Порожній пробіг більший за відстань рейсу. Він є частиною цієї відстані, тому виправте одне з чисел.": "The empty run is longer than the distance of the trip. It is a part of that distance, so correct one of the figures.",
  "з них порожніх": "of which empty:",
- "Рейс відкрито. Коли його записували, порожній пробіг додавався до відстані, тому в журналі цифри інші.": "Trip opened. When it was saved, the empty run was added to the distance, so the figures in the journal are different."
+ "Рейс відкрито. Коли його записували, порожній пробіг додавався до відстані, тому в журналі цифри інші.": "Trip opened. When it was saved, the empty run was added to the distance, so the figures in the journal are different.",
+ "Курси валют": "Exchange rates",
+ "Гривень за 1 долар": "UAH for 1 US dollar",
+ "Порожні поля означають курс НБУ на": "Empty fields mean the National Bank of Ukraine rates on",
+ "євро": "euro",
+ "долар": "dollar",
+ "Доларів за літр": "Dollars per litre"
 };
 export const _=s=>lang==='en'?EN[s]??s:s;
 export function setLang(l){try{localStorage.setItem(KEY,l)}catch{}location.reload()}
