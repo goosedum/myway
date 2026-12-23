@@ -24,9 +24,16 @@ const typedCargo=c=>String(c?.cargo??'').trim()!=='';
 const cargoOf=(t,c)=>{const n=typedCargo(c)?num(c.cargo):NaN;return Number.isNaN(n)?t?.cap||0:n};
 const share=(t,c)=>t.cap?cargoOf(t,c)/t.cap:0;
 const use=(t,c)=>t.rate+((t.full||t.rate)-t.rate)*share(t,c);
-const litresOf=(t,c)=>(num(c.km)*use(t,c)+num(c.empty)*t.rate)/100;
-// Average consumption of a whole trip with its empty run
-const mean=(t,c)=>{const km=(num(c?.km)||0)+(num(c?.empty)||0);return km?litresOf(t,{...c,km:num(c.km)||0,empty:num(c.empty)||0})/km*100:use(t,c)};
+// The empty run is a part of the distance: of 300 km with 80 empty ones the truck drives 220 with the cargo
+const litresOf=(t,c)=>{const km=num(c.km),empty=Math.min(num(c.empty),km);return((km-empty)*use(t,c)+empty*t.rate)/100};
+const tooEmpty=c=>num(c.km)>0&&num(c.empty)>num(c.km);
+// Until 23.12.2026 the empty run was added to the distance. Such a trip was saved in the journal with the sum of both, and stays as it was
+const summed=({calc:c,plan,km})=>{const way=num(c?.km)||0,empty=num(c?.empty)||0;return empty>0&&Math.abs((plan?.km??km)-way-empty)<.01};
+// Average consumption of a trip in the journal
+const mean=(t,trip)=>{
+  const c=trip.calc,way=num(c?.km)||0,empty=num(c?.empty)||0,km=summed(trip)?way+empty:way;
+  return km?litresOf(t,{...c,km,empty})/km*100:use(t,c);
+};
 const gross=t=>t?tare(t)+cargoOf(t,db.calc):typedCargo(db.calc)?tare(t)+cargoOf(t,db.calc):FULL;
 const car=()=>{const t=truck(db.calc.truck);return{weight:gross(t),...Object.fromEntries(Object.keys(DIM).map(k=>[k,t?.[k]||DIM[k]]))}};
 page();load();
@@ -70,7 +77,7 @@ function jump(to,id){
 const HINT={
   load:_('Коли фуру завантажують і коли розвантажують. Годину можна не вписувати. Звідси рахуються дні рейсу для зарплати водія: з 16 по 24 число це 8 днів.'),
   cargo:_('Скільки важить вантаж у цьому рейсі. Від нього залежать розхід солярки й дороги, якими можна їхати. Порожнє поле означає повну фуру. Їде без вантажу: впишіть 0.'),
-  empty:_('Кілометри без вантажу: до місця завантаження або назад додому. Солярка на них теж витрачається, тому вони додаються до вартості рейсу.'),
+  empty:_('Скільки кілометрів із відстані рейсу фура їде без вантажу. До відстані вони не додаються, а солярки на них іде менше. Наприклад, рейс 300 км, з них 80 порожні: з вантажем фура їде 220 км.'),
   price:_('Сама ставиться середня ціна в країні, де точка А. Якщо заправляєтесь за іншою ціною, впишіть свою.'),
   pay:_('Скільки замовник платить за цей рейс. Від цієї суми віднімаються витрати й зарплата водія, і виходить прибуток.'),
   other:_('Віньєтка: оплачений дозвіл їздити дорогами країни певний час. Митниця: збори й послуги на кордоні. Ремонти записуються окремо, на вкладці «Машини».'),
@@ -102,9 +109,9 @@ const noTolls=()=>db.calc.tolls===false;
 const WAGE={pct:15,day:500};
 const terms=(rate=eur())=>{const own=s=>String(s).trim()!=='',p=num(db.set.wagePct),d=val(db.set.wageDay,rate);return{pct:own(db.set.wagePct)&&p<100?p:WAGE.pct,day:own(db.set.wageDay)&&d>=0?d:WAGE.day}};
 function compute(c,t){
-  const km=num(c.km),total=km+num(c.empty),litres=t?litresOf(t,c):NaN,fuel=litres*val(c.price),toll=c.tolls===false?0:val(c.toll),other=c.extras.reduce((s,e)=>s+val(e.sum),0),extra=toll+other,cost=fuel+extra,pay=val(c.pay),paid=String(c.pay).trim()!=='';
+  const total=num(c.km),empty=num(c.empty),litres=t?litresOf(t,c):NaN,fuel=litres*val(c.price),toll=c.tolls===false?0:val(c.toll),other=c.extras.reduce((s,e)=>s+val(e.sum),0),extra=toll+other,cost=fuel+extra,pay=val(c.pay),paid=String(c.pay).trim()!=='';
   const k=terms(),days=dayCount(c.loadDay,c.loadTime,c.unloadDay,c.unloadTime),daily=(days||0)*k.day,wage=(paid?pay*k.pct/100:0)+daily;
-  return{total,litres,fuel,toll,other,extra,cost,pay,paid,days,daily,terms:k,wage,profit:pay-cost-wage,perKm:cost/total};
+  return{total,empty,litres,fuel,toll,other,extra,cost,pay,paid,days,daily,terms:k,wage,profit:pay-cost-wage,perKm:cost/total};
 }
 // Cost of an option: the same trip with its own distance and tolls
 const cost=v=>{const c=db.calc;return compute({...c,km:String(Math.round(v.km)),toll:String(Math.round(tollUah(v)))},truck(c.truck)).cost};
@@ -122,12 +129,13 @@ function result(){
   const n=c.extras.length;$('extraN').textContent=n?` (${n})`:'';
   const all=[['km',_('Відстань, км')],['cargo',_('Вага вантажу, т')],['empty',_('Порожній пробіг, км')],['price',_('Солярка, грн за літр')],['pay',_('Оплата за рейс, грн')],['toll',_('Платні дороги, грн')]].map(([k,n])=>({k,n,v:k==='toll'&&noTolls()?'':c[k],e:$(k)})).concat(c.extras.map((x,i)=>({k:'sum',n:x.name||_('Інше'),v:x.sum,e:$('xs'+i)})));
   const big=all.filter(x=>val(x.v)>MAX[x.k]),bad=big.length>0||all.some(x=>Number.isNaN(val(x.v)));big.forEach(x=>x.e?.classList.add('bad'));
+  const over=tooEmpty(c);if(over)$('empty').classList.add('bad');
   if(busy&&!bad){$('result').innerHTML=`<div class="run"><p class="mut">${_('Розрахунок рейсу')}</p><p>${esc(busy)}</p><p class="mut">${_('Довгі маршрути через кілька країн шукаються до 30 секунд.')}</p></div>`;return drawVariants()}
-  if(bad||miss.length){
-    $('result').innerHTML=`<div class="run"><p class="mut">${_('Розрахунок рейсу')}</p><p>${big.length?`${esc(un(big[0].n))}. ${tooBig(big[0].k)}`:bad?_('Перевірте підсвічені поля: там має бути число, не менше нуля.'):`${_('Вкажіть')} `+miss.join(', ')+'.'}</p></div>`;
+  if(bad||over||miss.length){
+    $('result').innerHTML=`<div class="run"><p class="mut">${_('Розрахунок рейсу')}</p><p>${big.length?`${esc(un(big[0].n))}. ${tooBig(big[0].k)}`:bad?_('Перевірте підсвічені поля: там має бути число, не менше нуля.'):over?_('Порожній пробіг більший за відстань рейсу. Він є частиною цієї відстані, тому виправте одне з чисел.'):`${_('Вкажіть')} `+miss.join(', ')+'.'}</p></div>`;
     return drawVariants();
   }
-  const kv=[[_('Пробіг'),fmt(r.total)+` ${_('км')}`],[_('Солярка'),`${fmt(r.litres)} ${_('л,')} ${uah(r.fuel)}`],[_('Платні дороги'),noTolls()?_('не враховано'):uah(r.toll)],[_('Інші витрати'),uah(r.other)],[_('Вартість рейсу'),uah(r.cost)],[_('Вартість 1 км'),uah(r.perKm,2)]];
+  const kv=[[_('Пробіг'),fmt(r.total)+` ${_('км')}`+(r.empty?`<small>${_('з них порожніх')} ${fmt(r.empty)} ${_('км')}</small>`:'')],[_('Солярка'),`${fmt(r.litres)} ${_('л,')} ${uah(r.fuel)}`],[_('Платні дороги'),noTolls()?_('не враховано'):uah(r.toll)],[_('Інші витрати'),uah(r.other)],[_('Вартість рейсу'),uah(r.cost)],[_('Вартість 1 км'),uah(r.perKm,2)]];
   const pct=dot(r.terms.pct)+'%',perDay=r.days?`${r.days} × ${uah(r.terms.day)}`:'',left=.75-r.terms.pct/100;
   const wage=`<dl class="kv wage"><div><dt>${_('Зарплата водія')}</dt><dd>`+(r.paid?uah(r.wage):`${pct} ${_('від оплати')}${r.daily?` + ${uah(r.daily)}`:''}`)+`<small${early?' class="warn"':''}>${early?_('Вивантаження раніше за завантаження'):!r.days?r.paid?`${pct}, ${_('дні не вписано')}`:_('дні не вписано'):r.paid?`${pct} + ${perDay}`:perDay}</small></dd></div></dl>`;
   if(r.paid)kv.push([_('Прибуток разом із зарплатою водія'),uah(r.pay-r.cost)],[_('Прибуток з 1 км'),uah(r.profit/r.total,2)],[`${_('Оплата для прибутку 25%')} ${hint('p25')}`,left>0?uah((r.cost+r.daily)/left):'—']);
@@ -156,7 +164,7 @@ function autoCargo(){
 }
 function labels(){
   if(!found.length)return[];
-  const t=!!truck(db.calc.truck)&&val(db.calc.price)>0&&val(db.calc.price)<=MAX.price,c=found.map(v=>t?cost(v):noTolls()?v.km:tollUah(v)),fast=found.reduce((m,v,i)=>v.sec<found[m].sec?i:m,0),eco=c.reduce((m,x,i)=>x<c[m]-1?i:m,fast);
+  const t=!!truck(db.calc.truck)&&!tooEmpty(db.calc)&&val(db.calc.price)>0&&val(db.calc.price)<=MAX.price,c=found.map(v=>t?cost(v):noTolls()?v.km:tollUah(v)),fast=found.reduce((m,v,i)=>v.sec<found[m].sec?i:m,0),eco=c.reduce((m,x,i)=>x<c[m]-1?i:m,fast);
   return found.map((v,i)=>({i,c:c[i],t,fast:i===fast,eco:i===eco,n:i===fast&&i===eco?_('Швидкий і економний'):i===fast?_('Швидкий'):i===eco?_('Економний'):_('Інший варіант')}));
 }
 function drawVariants(){
@@ -625,7 +633,7 @@ $('l-trips').addEventListener('change',e=>{
   const back=()=>{for(const x in t)delete t[x];Object.assign(t,structuredClone(old))};
   let m;
   // consumption and diesel price of this trip before the change
-  const price=t.litres?t.fuel/t.litres:val(t.calc?.price,rateOf(t))||0,own=truck(t.calc?.truck),rate=t.km?t.litres/t.km*100:own&&mean(own,t.calc);
+  const price=t.litres?t.fuel/t.litres:val(t.calc?.price,rateOf(t))||0,own=truck(t.calc?.truck),rate=t.km?t.litres/t.km*100:own&&mean(own,t);
   t.fix??={cost:!!t.plan&&t.plan.cost!==t.cost};
   if(k==='way'){t.way=raw.replace(/\s+/g,' ');m=_('Маршрут у журналі змінено.')}
   else if(k==='customer'){if(raw==='+'){redraw(t);return form('customers','',id)}t.customer=raw;m=_('Замовника змінено.')}
@@ -654,7 +662,7 @@ $('l-trips').addEventListener('change',e=>{
     }else if(k==='truck'){
       if(raw==='keep')return;
       const c=db.trucks[raw];t.truck=c?truckName(c):'';if(t.calc&&c)t.calc.truck=c.id;
-      if(c)flow(t,'km',mean(c,t.calc),price);m=c&&t.litres!==old.litres?_('Авто змінено, солярку й вартість перераховано за його розходом.'):_('Авто змінено.');
+      if(c)flow(t,'km',mean(c,t),price);m=c&&t.litres!==old.litres?_('Авто змінено, солярку й вартість перераховано за його розходом.'):_('Авто змінено.');
     }else if(k==='pay'){
       t.pay=raw===''?null:n;if(!t.fix.wage)t.wage=wageOf(t);t.profit=profitOf(t);
       m=t.fix.wage?_('Оплату змінено. Зарплата водія лишилась така, як ви вписали.'):_('Оплату змінено, зарплату водія й прибуток перераховано.');
@@ -704,7 +712,7 @@ $('l-trips').onclick=e=>{
     };
     addEventListener('hashchange',()=>$('map').scrollIntoView({block:'nearest'}),{once:true});
     place.route=0;location.hash='route';tab('way');
-    open({...structuredClone(t.calc),trip:t.id,customer:t.customer||'',loadDay:t.date,loadTime:t.loadTime||'',unloadDay:t.unloadDay||'',unloadTime:t.unloadTime||''});say(_('Рейс відкрито на карті й у розрахунку.'),()=>open(old));
+    open({...structuredClone(t.calc),trip:t.id,customer:t.customer||'',loadDay:t.date,loadTime:t.loadTime||'',unloadDay:t.unloadDay||'',unloadTime:t.unloadTime||''});say(summed(t)?_('Рейс відкрито. Коли його записували, порожній пробіг додавався до відстані, тому в журналі цифри інші.'):_('Рейс відкрито на карті й у розрахунку.'),()=>open(old));
   }else sure(_('Видалити рейс?'),`${dmy(t.date)}, ${t.way}`,()=>{const o=pull('trips',t.id);if(!o)return;keep();trips();drawGps();say(_('Рейс видалено.'),()=>{o.back();keep();trips();drawGps()})});
 };
 

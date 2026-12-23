@@ -289,7 +289,7 @@ const EN={
  "Перевірте це число або додайте проміжну зупинку.": "Check this number or add an intermediate stop.",
  "не знайдено дороги для вантажівки. Поставте одну з цих зупинок ближче до великої дороги.": "no road for a truck was found. Move one of these stops closer to a main road.",
  "Скільки важить вантаж у цьому рейсі. Від нього залежать розхід солярки й дороги, якими можна їхати. Порожнє поле означає повну фуру. Їде без вантажу: впишіть 0.": "How much the cargo weighs on this trip. Diesel consumption and the roads open to the truck depend on it. An empty field means a full truck. No cargo: enter 0.",
- "Кілометри без вантажу: до місця завантаження або назад додому. Солярка на них теж витрачається, тому вони додаються до вартості рейсу.": "Kilometres driven without cargo: to the loading point or back home. They use diesel too, so they are added to the trip cost.",
+ "Скільки кілометрів із відстані рейсу фура їде без вантажу. До відстані вони не додаються, а солярки на них іде менше. Наприклад, рейс 300 км, з них 80 порожні: з вантажем фура їде 220 км.": "How many kilometres of the trip the truck drives without cargo. They are not added to the distance, but they take less diesel. For example, a trip of 300 km with 80 empty ones: the truck drives 220 km with the cargo.",
  "Сама ставиться середня ціна в країні, де точка А. Якщо заправляєтесь за іншою ціною, впишіть свою.": "Set to the average price in the country of point A. If you pay a different price, enter your own.",
  "Враховувати платні дороги": "Include toll roads",
  "Об'єднувати сусідні рядки": "Join neighbouring lines",
@@ -504,7 +504,10 @@ const EN={
  "Машина рейсу": "Truck of the trip",
  "трекера немає": "no tracker",
  "Показати всі фури": "Show all trucks",
- "Рейс відкрито на карті й у розрахунку.": "Trip opened on the map and in the calculation."
+ "Рейс відкрито на карті й у розрахунку.": "Trip opened on the map and in the calculation.",
+ "Порожній пробіг більший за відстань рейсу. Він є частиною цієї відстані, тому виправте одне з чисел.": "The empty run is longer than the distance of the trip. It is a part of that distance, so correct one of the figures.",
+ "з них порожніх": "of which empty:",
+ "Рейс відкрито. Коли його записували, порожній пробіг додавався до відстані, тому в журналі цифри інші.": "Trip opened. When it was saved, the empty run was added to the distance, so the figures in the journal are different."
 };
 export const _=s=>lang==='en'?EN[s]??s:s;
 export function setLang(l){try{localStorage.setItem(KEY,l)}catch{}location.reload()}
