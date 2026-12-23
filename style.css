@@ -22,6 +22,8 @@ button:disabled{opacity:.6;cursor:default}
 .link{border:0;background:none;color:var(--acc);padding:0 4px}
 .wide{width:100%}
 input:not([type=radio],[type=checkbox]),select,textarea{display:block;width:100%;min-height:42px;margin-top:4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+/* The browser's own arrow of a list stands right at the border, so the lists have another one */
+select{appearance:none;padding-right:34px;text-overflow:ellipsis;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%235d6b66' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E") no-repeat right 14px center/11px}
 input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 input.bad{border-color:var(--bad)}
 label{display:block;font-size:14px}
@@ -58,7 +60,7 @@ nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-wi
 [type=date]::-webkit-calendar-picker-indicator{cursor:pointer}.pair [type=date]::-webkit-calendar-picker-indicator{margin:0;padding:0;width:13px;height:13px;align-self:center}.pair [type=time]::-webkit-calendar-picker-indicator{display:none}
 .foot{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
 .foot p{width:100%;font-size:14px}.foot p:empty{display:none}
-.foot .main{flex:1;white-space:nowrap;padding:0 10px}
+.foot{container-type:inline-size}.foot button{white-space:nowrap}.foot .main{flex:1 0 auto;padding:0 10px}@container(max-width:339px){.foot :is(button,.main){padding:0 5px;font-size:14px}}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
 .g2 .full{grid-column:1/-1}
 #stops{display:grid;gap:8px}
@@ -159,8 +161,8 @@ a{color:var(--acc)}
    The page scrolls as a whole, the headings and the totals stay on the screen */
 #v-trips header{align-items:end;gap:12px 20px;margin-bottom:16px}#v-trips h1{line-height:42px}
 #filter{display:flex;flex-wrap:wrap;gap:10px;align-items:end}#filter label{width:150px}
-#v-trips>#l-trips{padding:0;overflow:clip}
-.ampm{--clock:30px}.sheet{--side:12px;--lamp:32px;border-collapse:separate;border-spacing:0}
+#v-trips>#l-trips{padding:0;overflow:clip}#l-trips,#l-customers{overflow-anchor:none}
+.ampm{--clock:30px}.sheet{position:relative;--side:12px;--lamp:32px;border-collapse:separate;border-spacing:0}
 .sheet :is(td,th){padding:9px var(--side);border-bottom:1px solid var(--line);vertical-align:top}
 .sheet :is(b,small){display:block;overflow-wrap:break-word}.sheet b{font-size:15px;line-height:22px;font-weight:600}
 .sheet small,.firm{min-height:19px;font-size:13px;line-height:19px;font-weight:500;color:var(--mut)}
@@ -181,12 +183,16 @@ a{color:var(--acc)}
 @media(min-width:1800px){.sheet .who{--text:196px}.sheet .km{--text:100px}.sheet .pay{--text:136px}.sheet .cost{--text:146px}.sheet .wage{--text:116px}.sheet .profit{--text:138px}}
 @media(max-width:1300px){#filter{gap:8px}#filter label{width:136px}}
 .open>tr>td{background:#f1f7f5}.open>tr>td:first-child{box-shadow:inset 4px 0 var(--acc)}.sheet tbody:focus{outline:0}
+/* A trip that opens or folds (js/motion.js): --k is 0 for its two lines and 1 for the fields, and turns the arrow. The gap below draws the background and the border */
+.sheet .gap td{grid-column:1/-1;padding:0}.fly{display:table;table-layout:fixed}.sheet tbody.fly{position:absolute;left:0;width:100%;border-color:#0000}.sheet .fly>tr:nth-child(n)>td{border-color:#0000}
+.fly.open{opacity:calc(1.5*var(--k) - .5)}.fly.open :is(.more,.state){visibility:hidden}
+.fly:not(.open){z-index:1}.fly:not(.open)>tr,.fly:not(.open)>tr>td{background:none!important;box-shadow:none!important}.fly:not(.open)>tr>td>:not(.more,.state){opacity:calc(1 - 2.5*var(--k))}
 /* Fields: 6px wider than the text on each side, so the figures in them stay in line with the column */
 .sheet .edit>td{padding:0 calc(var(--side) - 6px) 5px;border:0}.sheet .edit:first-child>td{padding-top:9px}.sheet .edit:last-child>td{padding-bottom:8px;border-bottom:1px solid var(--line)}
 .sheet .edit>.when{padding-left:calc(var(--lamp) - 6px)!important}.sheet .edit>:is(.profit,.fold){padding-right:var(--side)}.edit .state{top:38px!important}
 .edit :is(label,.when div)>span{display:block;padding-inline:6px;font-size:12.5px;line-height:17px;color:var(--mut);white-space:nowrap}
 .edit :is(input,select,textarea){width:100%!important;min-height:33px;margin:2px 0 0!important;padding:3px 5px;border-radius:7px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-.edit :focus-visible{outline-width:2px;outline-offset:0}.edit textarea{field-sizing:content;resize:none;line-height:25px}.edit select{padding-inline:1px}.edit .r input{text-align:right}.edit .profit input{font-size:15px;font-weight:800}
+.edit :focus-visible{outline-width:2px;outline-offset:0}.edit textarea{field-sizing:content;resize:none;line-height:25px}.edit select{padding-right:22px;background-position-x:right 8px;background-size:10px}.edit .r input{text-align:right}.edit .profit input{font-size:15px;font-weight:800}
 .edit .pair{flex-wrap:nowrap}.edit .pair input{width:0!important;padding-inline:5px 3px}.edit .pair [type=time]{flex:0 0 calc(54px + var(--clock,0px))}.edit input:is(.bad,.loss){color:var(--bad)}
 .edit small{min-height:0;padding:1px 6px 0;font-size:12.5px;line-height:17px}.edit [data-plan]{min-height:18px}.edit small:empty:not([data-plan]),.edit [data-plan=extra]:empty{display:none}.edit .what{margin-left:-60px;white-space:pre-line}
 .edit label.lack>span{color:var(--bad);font-weight:600}.edit .lack select{border-color:var(--bad)}.edit label:not(.lack) .alert{display:none}.edit .alert{width:14px;height:14px;margin-right:4px;font-size:10px}
@@ -201,7 +207,7 @@ a{color:var(--acc)}
 .sheet :is(td,th){width:auto!important}.sheet tr>.where{grid-column:span 2}.sheet tfoot th:first-child{grid-column:span 4}.sheet tr:not(.edit)>:is(.km,.wage){display:none}
 .sheet :is(thead,tfoot){position:sticky;top:0;z-index:2}.sheet tfoot{top:auto;bottom:0}
 .sheet .open{grid-template-areas:"turn load way way driver pay cost profit" ". unload customer customer truck paid fuel wage" ". days km litres . . extra ." ". do do do do do extra fold";padding-block:6px 10px;border-bottom:1px solid var(--line);background:#f1f7f5;box-shadow:inset 4px 0 var(--acc)}.sheet .open.lit{background:var(--soft)}
-.sheet .edit{display:contents}.sheet .edit:nth-child(n)>td{padding-block:0 5px;border:0;background:none;box-shadow:none;animation:none}.edit>td:empty{display:none}.sheet .edit:nth-child(n)>:is(.do,.fold){padding-top:6px}.sheet .cost small{white-space:normal}.edit>.do{padding-left:calc(var(--lamp) - 6px)!important}.edit .state{top:29px!important}.sheet .edit>.wage{padding-right:var(--side)}}
+.sheet .edit{display:contents}.sheet .edit:nth-child(n)>td{padding-block:0 5px;border:0;background:none;box-shadow:none;animation:none}.edit>td:empty{display:none}.sheet .edit:nth-child(n)>:is(.do,.fold){padding-top:6px}.sheet .cost small:not(.what){white-space:normal}.edit>.do{padding-left:calc(var(--lamp) - 6px)!important}.edit .state{top:29px!important}.sheet .edit>.wage{padding-right:var(--side)}}
 @media(max-width:960px){.sheet{--cols:22px calc(180px + var(--clock,0px)) repeat(2,minmax(0,1fr)) 160px 116px 114px}.sheet tr:not(.edit)>.cost{display:none}
 .sheet .open{grid-template-areas:"turn load way way driver pay profit" ". unload customer customer truck paid wage" ". days km litres cost fuel extra" ". do do do do do fold"}.edit .what{margin:0}.sheet .edit:last-child>.cost{padding-right:var(--side)}}
 @media(max-width:860px){.sheet thead{position:static}}
@@ -234,9 +240,8 @@ a{color:var(--acc)}
 .firms>tbody+tbody>tr:first-child>td{border-top:1px solid var(--line)}.firms>tbody>tr>td{border-bottom:0}
 .firms tr[data-client]{cursor:pointer}.firms .copy{cursor:text}
 .more{display:flex;align-items:center;gap:11px;width:100%;padding:0;border:0;background:none;text-align:left;font-weight:700}
-.more::before{content:"";flex:none;width:8px;height:8px;margin:0 2px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
-.more[aria-expanded=true]::before{transform:translateY(-2px) rotate(45deg)}
-.sub:hover{background:none}.firms .sub>td{padding:2px 14px 18px 33px}
+.more::before{content:"";flex:none;width:8px;height:8px;margin:0 2px;border:solid var(--mut);border-width:0 2px 2px 0;transform:translateY(calc(-2px*var(--k,0))) rotate(calc(90deg*var(--k,0) - 45deg))}.more[aria-expanded=true]{--k:1}
+.sub:hover{background:none}.firms .sub>td{padding:0}[data-list]{display:flow-root}[data-list]>*{margin:2px 14px 18px 33px}[data-list]>table{width:calc(100% - 47px)}
 .sub table{table-layout:fixed;border:1px solid var(--line);font-size:14px}.sub table :is(td,th){padding:8px 10px}.sub table tbody td{border-bottom:1px solid var(--line)}.sub table tbody tr:last-child td{border:0}.sub thead th{white-space:normal;background:var(--bg);line-height:1.3;font-size:12.5px}
 .sub th:nth-child(1){width:122px}.sub th:nth-child(n+3){width:16%}.sub th:nth-child(6){width:186px}.sub [data-show]{white-space:nowrap}
 .sub .state{margin-right:10px}.sub [data-shelf]{color:var(--mut)}

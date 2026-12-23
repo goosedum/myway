@@ -17,7 +17,7 @@
 - **Trucks and drivers.** Separate lists, with a driver assigned to each truck.
 - **Truck expenses.** Repairs and other expenses of each truck: date, name, price. The most frequent repairs are picked with one click. The list is narrowed to a period, sorted by date or price, and shows the total. These expenses are not counted in the profit of trips.
 - **Journal.** Confirmed trips, each in two lines: dates, route, customer, driver, truck and the money that leads to the profit. A click on a trip turns it into fields that stand in the same columns, so everything can be corrected right where it is read, and a click on a figure goes straight to its field. The table sorts by any value and filters by period, driver and truck, with the totals always on the screen. Trips without a driver are marked in red.
-- **Customers.** A trip is tied to a customer, chosen or added right in the route form or in the journal. Each customer unfolds into its trips with three ticks: our documents sent, theirs sent, trip paid. A tick for documents asks for the tracking number of the parcel. A trip glows yellow until all three are set, then green, and three days later it moves to the customer's archive. The journal shows the same light and whether the trip is paid, and buttons lead from the customer to the trip and back.
+- **Customers.** A trip is tied to a customer, chosen or added right in the route form or in the journal. Each customer unfolds into its trips with three ticks: our documents sent, theirs sent, trip paid. A tick for documents asks for the tracking number of the parcel. A trip glows yellow until all three are set, then green, and three days later it moves to the customer's archive. Next to each customer is the number of trips that are not ready yet. The journal shows the same light and whether the trip is paid, and buttons lead from the customer to the trip and back.
 - **Along the way.** Customs offices, truck parking, truck fuel stations, height and weight limits. In Italy, Spain and Portugal truck stations are rarely marked on the map, so ordinary ones right by the road are shown too, with a warning.
 - **Diesel prices.** The average price of the country where the trip starts is filled in by itself and can be changed. Prices by European country, with the National Bank of Ukraine euro rate.
 - **Two languages, two currencies.** Ukrainian and English, hryvnia and euro, switched at the bottom of the side menu.
@@ -60,6 +60,7 @@ Then open http://localhost:8000.
 | `js/app.js` | screens, calculations, journal |
 | `js/customers.js` | customers, documents and payment of trips, archive |
 | `js/costs.js` | expenses of a truck |
+| `js/motion.js` | smooth opening and folding of rows |
 | `js/money.js` | currency, sums, highest figures |
 | `js/geo.js` | city search, routes, markers |
 | `js/map.js` | map |

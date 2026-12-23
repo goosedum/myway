@@ -9,6 +9,7 @@ import*as view from'./map.js';
 import*as backup from'./backup.js';
 import*as customers from'./customers.js';
 import*as costs from'./costs.js';
+import{reshape,stuck}from'./motion.js';
 
 const DIM={height:4,length:16.5,axles:5,euro:6};
 const driver=id=>db.drivers.find(d=>d.id===id),truck=id=>db.trucks.find(t=>t.id===id);
@@ -45,12 +46,14 @@ function keep(){
 /* ---------- menu ---------- */
 const NAV=[['route',_('Маршрут'),'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.500"/>'],['trips',_('Журнал'),'<rect x="3.500" y="4" width="17" height="16" rx="2"/><path d="M3.500 9.500h17M3.500 14.700h17M9.500 9.500V20"/>'],['customers',_('Замовники'),'<rect x="3.500" y="7.500" width="17" height="12.500" rx="2"/><path d="M9 7.500V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.500M3.500 12.500h17M12 11.500v2"/>'],['trucks',_('Машини'),'<path d="M2.500 6h11v11h-11zM13.500 10h4l4 3.500V17h-8z"/><circle cx="7" cy="18" r="2"/><circle cx="17.500" cy="18" r="2"/>'],['drivers',_('Водії'),'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>'],['rates',_('Тарифи'),'<path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M5 10h10M15 8l4 3v6.500a1.500 1.500 0 0 0 3 0"/>']];
 $('nav').innerHTML=NAV.map(([k,n,i])=>`<a href="#${k}" title="${n}"><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg><span>${n}</span></a>`).join('');
-let jumping=false;
+let jumping=false,here;const place={}; // here: the open tab, place: how far each one is scrolled
+addEventListener('scroll',()=>{place[here]=scrollY},{passive:true});
 function show(){
-  const k=NAV.some(n=>n[0]===location.hash.slice(1))?location.hash.slice(1):'route';
+  const k=NAV.some(n=>n[0]===location.hash.slice(1))?location.hash.slice(1):'route',other=here&&here!==k;here=k;
   for(const[n]of NAV){$('v-'+n).hidden=n!==k;const a=document.querySelector(`nav [href="#${n}"]`);n===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
   if(!jumping)customers.lit.id='';jumping=false; // a trip stays highlighted until the user goes to another tab
   if(k==='route')view.resize();if(k==='trips')trips();if(k==='customers')customers.draw();
+  if(other)scrollTo(0,place[k]||0);
   const row=customers.lit.id&&$('v-'+k).querySelector(k==='trips'?'[data-row].lit':'[data-trip].lit');
   if(row){$('v-'+k).querySelectorAll('.lit').forEach(e=>e.classList.add('flash'));row.scrollIntoView({block:'center'});row.querySelector('[data-firm],[data-show]').focus({preventScroll:true})}
 }
@@ -542,14 +545,13 @@ function looks(t){
 const lines=t=>t.id===opened?card(t):brief(t);
 /* Turns the lines of a trip into fields, one trip at a time, or back. The cursor goes to the field `k`, `pick` opens its list, `keys`: asked from the keyboard */
 function unfold(id,k,pick,keys){
-  const b=body(id),y=b.getBoundingClientRect().top,last=opened;opened=last===id?'':id;
-  for(const i of new Set([last,id])){const x=body(i),t=db.trips.find(t=>t.id===i);if(x&&t){x.className=look(t);x.innerHTML=lines(t);if(i===opened)looks(t)}}
-  scrollBy(0,b.getBoundingClientRect().top-y); // the trip stays under the pointer when another one above it folds
-  if(opened){const low=b.getBoundingClientRect().bottom-$('l-trips').querySelector('tfoot th').getBoundingClientRect().top;if(low>0)scrollBy({top:Math.min(low,b.getBoundingClientRect().top-60),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  const b=body(id),last=opened,part=s=>$('l-trips').querySelector(s+' th');opened=last===id?'':id;
+  // The trip stays under the pointer when another one above it folds, and an open one is seen in full above the totals
+  const end=reshape([...new Set([last,id].map(body))].filter(Boolean),x=>{const t=db.trips.find(t=>t.id===x.dataset.row);x.className=look(t);x.innerHTML=lines(t);if(t.id===opened)looks(t)},b,stuck(document.querySelector('aside'))||stuck(part('thead')),opened?innerHeight-part('tfoot').offsetHeight:Infinity);
   // On a touch screen a number field would bring up the keyboard, so there the cursor goes only to lists
   let f=opened?b.querySelector(`[data-cell=${k||'date'}]`):keys&&b.querySelector('.more');if(opened&&!keys&&(!k||matchMedia('(pointer:coarse)').matches&&!f.matches('select')))f=null;
   (f||b).focus({preventScroll:true}); // the list is not sorted anew while the focus is in it
-  if(f&&pick)try{f.showPicker()}catch{}
+  if(f&&pick)end.then(()=>{if(f===document.activeElement)try{f.showPicker()}catch{}}); // where the list opens is known only now
 }
 /* Actual figures after the trip. Always profit = payment - cost - driver's pay.
    A change goes on to the figures that depend on it: truck, distance > litres > fuel > cost > profit.
@@ -659,7 +661,7 @@ $('l-trips').onclick=e=>{
   const t=db.trips.find(x=>x.id===(d.open||d.tdel));if(!t)return;
   if(d.open){
     const old=structuredClone(db.calc),open=c=>{db.calc=c;normal(db);if(!truck(c.truck))db.calc.truck='';texts=stops().map(s=>s?.label||'');if(!stops()[0]&&c.from){texts[0]=c.from;texts[texts.length-1]=c.to||''}changed();fill();keepPrice();rename(stops()).then(ok=>{if(ok){texts=stops().map((s,i)=>s?.label||texts[i]);keep();drawStops()}})};
-    open({...structuredClone(t.calc),customer:t.customer||'',loadDay:t.date,loadTime:t.loadTime||'',unloadDay:t.unloadDay||'',unloadTime:t.unloadTime||''});location.hash='route';tab('way');say(_('Рейс відкрито в розрахунку.'),()=>open(old));
+    open({...structuredClone(t.calc),customer:t.customer||'',loadDay:t.date,loadTime:t.loadTime||'',unloadDay:t.unloadDay||'',unloadTime:t.unloadTime||''});place.route=0;location.hash='route';tab('way');say(_('Рейс відкрито в розрахунку.'),()=>open(old));
   }else sure(_('Видалити рейс?'),`${dmy(t.date)}, ${t.way}`,()=>{const o=pull('trips',t.id);if(!o)return;keep();trips();say(_('Рейс видалено.'),()=>{o.back();keep();trips()})});
 };
 
