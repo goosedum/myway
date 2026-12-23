@@ -8,7 +8,7 @@ export const num=s=>{const t=String(s??'').replace(/\s/g,'').replace(',','.');if
 export const typed=s=>lang==='en'&&/^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(String(s).trim())?String(s).replace(/,/g,''):s;
 // A stored number as it is typed: with a comma in Ukrainian, with a point in English
 export const dot=x=>lang==='en'?String(x??'').replace(',','.'):String(x??'').replace('.',',');
-export const fmt=(n,d=0)=>n.toLocaleString(lang==='en'?'en-GB':'uk-UA',{maximumFractionDigits:d});
+export const fmt=(n,d=0,least=0)=>n.toLocaleString(lang==='en'?'en-GB':'uk-UA',{minimumFractionDigits:least,maximumFractionDigits:d});
 export const hm=s=>{const m=Math.round(s/60),h=Math.floor(m/60);return h?h+` ${_('год')}`+(m%60?' '+m%60+` ${_('хв')}`:''):m+` ${_('хв')}`};
 // Periods of the filters: the first and the last day
 const day=(y,m,d)=>today(new Date(y,m,d));
@@ -24,3 +24,6 @@ const lands=new Intl.DisplayNames([lang],{type:'region'});
 export const land=c=>{try{return lands.of(c)}catch{return c||'?'}};
 export const today=(d=new Date())=>{const p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 export const dmy=s=>s.split('-').reverse().join('.');
+// Dates of a trip in words: "16–24 груд.", with the year if it is not the current one
+const words=y=>new Intl.DateTimeFormat(lang==='en'?'en-GB':'uk-UA',{day:'numeric',month:'short',year:y?'numeric':undefined}),WORDS=[words(),words(1)];
+export const dates=(a,b)=>{if(!dated(a))return'—';if(!dated(b))b='';const at=s=>new Date(s+'T12:00'),y=today().slice(0,4),f=WORDS[+[a,b].some(s=>s&&!s.startsWith(y))];return(b?f.formatRange(at(a),at(b)):f.format(at(a))).replace(/(\d)\s?рр?\.$/,'$1').replace(/(\d) (?=\p{L})/gu,'$1\u00a0')};

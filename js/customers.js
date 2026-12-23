@@ -17,12 +17,15 @@ const own=t=>byId(t.customer)?.id??''; // the customer may be deleted already
 const AZ=new Intl.Collator('uk',{numeric:true}).compare,sorted=()=>[...db.customers].sort((a,b)=>AZ(a.name,b.name));
 export const lit={id:''}; // the trip highlighted after a jump between the journal and the customers
 
-// The light of a trip: yellow until everything is confirmed, then green
-export function state(t,words=true){
-  const lack=STEPS.filter(k=>!t[k]).map(k=>TEXT[k].lack),n=lack.length,s=n?_('не готовий'):archived(t)?_('в архіві'):_('готовий');
-  return`<span class="state${n?'':' ok'}"${n?` title="${esc(`${_('Ще немає:')} ${lack.join(', ')}`)}"`:''}><i></i>${words?s:`<span class="sr">${s}</span>`}</span>`;
+// The state of a trip in a word, and its light: yellow until everything is confirmed, then green
+export const state=t=>!ready(t)?_('не готовий'):archived(t)?_('в архіві'):_('готовий');
+export const lacks=t=>ready(t)?'':`${_('Ще немає:')} ${STEPS.filter(k=>!t[k]).map(k=>TEXT[k].lack).join(', ')}`;
+export const light=(t,word=`<span class="sr">${state(t)}</span>`)=>`<span class="state${ready(t)?' ok':''}" title="${esc(lacks(t))}"><i></i>${word}</span>`;
+// The short date has no year if it is the current one
+export function payment(t,short){
+  const d=t.paid&&today(new Date(t.paid.at));
+  return`<small class="${d?'yes':'no'}">${d?`${_('оплачено')} ${dmy(short?d.slice(d.startsWith(today().slice(0,4))?5:2):d)}`:_('не оплачено')}</small>`;
 }
-export const payment=(t,short)=>`<small class="${t.paid?'yes':'no'}">${t.paid?`${_('оплачено')} ${dmy(today(new Date(t.paid.at)).slice(short?2:0))}`:_('не оплачено')}</small>`;
 // Options for choosing a customer; "+" opens the window for a new one
 export const options=none=>{const l=sorted();return id=>`<option value="">${none}</option>${l.map(c=>`<option value="${esc(c.id)}"${c.id===id?' selected':''}>${esc(c.name)}</option>`).join('')}<option value="+">+ ${_('Новий замовник')}</option>`};
 
@@ -38,7 +41,7 @@ function tick(t,k){
   if(!m)return`<label class="tick no">${box}<span>${_('не надіслано')}</span></label>`;
   return`<div class="tick">${box}<button class="link" data-ttn="${k}" data-id="${id}" data-f="n${k}-${id}" title="${_('Змінити номер ТТН')}">${m.ttn?esc(m.ttn):_('без ТТН')}</button></div>`;
 }
-const line=t=>`<tr data-trip="${esc(t.id)}"${t.id===lit.id?' class="lit"':''}><td class="nw">${state(t,false)}${dmy(t.date)}</td><td>${esc(t.way)}<small>${esc([t.driver,t.truck].filter(Boolean).join(', '))}</small></td>${STEPS.map(k=>`<td>${tick(t,k)}</td>`).join('')}<td><button data-show="${esc(t.id)}">${_('Показати в журналі')}</button></td></tr>`;
+const line=t=>`<tr data-trip="${esc(t.id)}"${t.id===lit.id?' class="lit"':''}><td class="nw">${light(t)}${dmy(t.date)}</td><td>${esc(t.way)}<small>${esc([t.driver,t.truck].filter(Boolean).join(', '))}</small></td>${STEPS.map(k=>`<td>${tick(t,k)}</td>`).join('')}<td><button data-show="${esc(t.id)}">${_('Показати в журналі')}</button></td></tr>`;
 const fold=(kind,id,is,name)=>`<button class="more" data-${kind}="${esc(id)}" data-f="${kind}-${esc(id)}" aria-expanded="${is}"><span>${name}</span></button>`;
 function group(c,l){
   const id=c?.id??'',is=open.has(id),old=l.filter(archived),wait=l.filter(t=>!ready(t)).length,debt=l.filter(t=>!t.paid&&t.pay);
