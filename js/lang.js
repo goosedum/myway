@@ -185,8 +185,6 @@ const EN={
  "перевірте дати": "check the dates",
  "Згорнути": "Collapse",
  "Усі дані рейсу": "All data of the trip",
- "Відкрити в розрахунку": "Open for calculation",
- "Рейс відкрито в розрахунку.": "Trip opened for calculation.",
  "Рейс видалено.": "Trip deleted.",
  "Курс євро": "Euro exchange rate",
  "Гривень за 1 євро": "UAH for 1 euro",
@@ -502,7 +500,11 @@ const EN={
  "стоїть": "standing",
  "сигнал": "signal",
  "щойно": "just now",
- "тому": "ago"
+ "тому": "ago",
+ "Машина рейсу": "Truck of the trip",
+ "трекера немає": "no tracker",
+ "Показати всі фури": "Show all trucks",
+ "Рейс відкрито на карті й у розрахунку.": "Trip opened on the map and in the calculation."
 };
 export const _=s=>lang==='en'?EN[s]??s:s;
 export function setLang(l){try{localStorage.setItem(KEY,l)}catch{}location.reload()}

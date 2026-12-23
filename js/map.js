@@ -55,7 +55,7 @@ export function marks(l){
     pins.push(new maplibregl.Marker({element:b}).setLngLat(p.at).setPopup(new maplibregl.Popup({offset:10}).setHTML(`${esc(p.t)}<br><span class="mut">${p.plain?'':KINDS[p.k].n+', '}${fmt(p.km)} ${_('км від початку')}</span>`)).addTo(map))}
 }
 /* The user's trucks: {id, name, at, course, kind, text}. Those that would cover each other share one mark with all the names */
-let fleet=[],carts=[],card=null,shownId=null;
+let fleet=[],carts=[],card=null,shownId=null,single=false;
 const inside=g=>g.map(u=>`<p><b>${esc(u.name)}</b><br>${esc(u.text)}</p>`).join('');
 function drawFleet(){
   if(!map)return;carts.forEach(m=>m.remove());carts=[];const groups=[];
@@ -72,7 +72,8 @@ function openCard(g){
   card?.remove();card=new maplibregl.Popup({offset:14,className:'cartcard'}).setLngLat(g[0].at).setHTML(inside(g)).addTo(map);
   shownId=g[0].id;card.on('close',()=>shownId=null);
 }
-export function trucks(l,known){fleet=l;$('ly-gps').hidden=!known;drawFleet()}
+// `only`: this is the truck of the opened trip, so the map must show it together with the route, and nothing may cover it
+export function trucks(l,known,only){fleet=l;single=only;$('ly-gps').hidden=!known;drawFleet()}
 export function look(id){
   const u=fleet.find(u=>u.id===id);if(!u||!map)return;
   if(!on.gps)on.gps=$('ly-gps').firstElementChild.checked=true;
@@ -91,6 +92,6 @@ export function draw(vs,sel,html,fit,redo){
   for(const i of[...vs.keys()].sort((a,b)=>(a===sel)-(b===sel))){add('c'+i,[vs[i].pts],i===sel?9:7,'#fff');add('r'+i,[vs[i].pts],i===sel?6:4,vs[i].color,i===sel?1:.75)}
   const v=vs[sel];add('tolls',v.runs.map(([a,b])=>v.pts.slice(a,b+1)),3,KINDS.toll.c,1,[2,1.2]);tolls();
   const mid=v.pts[Math.max(0,v.cum.findIndex(x=>x>=v.cum.at(-1)/2))];
-  popup=new maplibregl.Popup({closeOnClick:false,focusAfterOpen:false}).setLngLat(mid).setHTML(html).addTo(map);
-  if(fit){const b=new maplibregl.LngLatBounds();vs.forEach(x=>x.pts.forEach(p=>b.extend(p)));const h=$('map').clientHeight;map.fitBounds(b,{padding:{top:64,left:50,right:60,bottom:Math.min(h*.6,$('variants').offsetHeight+34)},duration:0})}
+  popup=null;if(!single)popup=new maplibregl.Popup({closeOnClick:false,focusAfterOpen:false}).setLngLat(mid).setHTML(html).addTo(map);
+  if(fit){const b=new maplibregl.LngLatBounds();vs.forEach(x=>x.pts.forEach(p=>b.extend(p)));if(single)fleet.forEach(u=>b.extend(u.at));const h=$('map').clientHeight;map.fitBounds(b,{padding:{top:64,left:50,right:60,bottom:Math.min(h*.6,$('variants').offsetHeight+34)},duration:0})}
 }

@@ -254,10 +254,10 @@ function mapHint(){
 $('stops').addEventListener('focusin',e=>{if(e.target.dataset.st){aim=+e.target.dataset.st;mapHint()}});
 let sugT,sugN=0;
 const closeSug=()=>document.querySelectorAll('.sug').forEach(u=>u.hidden=true);
-function changed(){cancel();found=[];picked=0;job++;pois=[];rest();view.clear();$('along').hidden=true;layerNote();keep();drawVariants()}
+function changed(){cancel();found=[];picked=0;job++;pois=[];rest();view.clear();$('along').hidden=true;layerNote();keep();drawVariants();drawGps()}
 // The stops are different now, so the distance and tolls of the old route no longer apply
 function moved(){
-  priceAt();const c=db.calc;if(c.auto){c.km=c.toll='';c.auto=false;c.own={};$('km').value=$('toll').value=''}
+  priceAt();const c=db.calc;c.trip='';if(c.auto){c.km=c.toll='';c.auto=false;c.own={};$('km').value=$('toll').value=''}
   changed();result();
 }
 $('stops').addEventListener('input',e=>{
@@ -331,7 +331,7 @@ $('panel').onsubmit=e=>{e.preventDefault();build()};
 $('fresh').onclick=()=>{
   const old=structuredClone(db.calc);
   Object.assign(db.calc,{...blankCalc(),truck:old.truck,price:old.price,mode:old.mode,tolls:old.tolls});texts=['',''];changed();fill();tab('way');
-  say(_('Почато новий маршрут.'),()=>{db.calc=old;texts=stops().map(s=>s?.label||'');keep();fill()});
+  say(_('Почато новий маршрут.'),()=>{db.calc=old;texts=stops().map(s=>s?.label||'');keep();fill();drawGps()});
 };
 $('mode').insertAdjacentHTML('beforeend',[['fast',_('Швидкий'),_('Найшвидший')],['eco',_('Економний'),_('Найдешевший')],['both',_('Обидва'),_('Порівняти')]].map(([k,a,b])=>`<label><input type="radio" name="mode" value="${k}" id="m-${k}"><span title="${b}">${a}</span></label>`).join(''));
 $('mode').onchange=e=>{db.calc.mode=e.target.value;keep();if(found.length)build()};
@@ -360,7 +360,7 @@ $('p-extra').addEventListener('click',e=>{
 $('cargo').onchange=()=>{autoCargo();if(found.length&&!Number.isNaN(num(db.calc.cargo)))build(true)};
 $('tolls').onchange=e=>{db.calc.tolls=e.target.checked;keep();tollField();result();if(found.length)view.say(popup())};
 function tollField(){const off=noTolls();$('tolls').checked=!off;$('toll').disabled=off;$('tollInfo').textContent=off?_('Платні дороги зараз не враховуються. Щоб додати їх до вартості, поставте галочку на вкладці «Маршрут».'):_("Сума з'являється сама після розрахунку маршруту. Її можна виправити.")}
-$('truck').onchange=()=>{db.calc.truck=$('truck').value;autoCargo();keep();result();if(found.length)build(true)};
+$('truck').onchange=()=>{db.calc.truck=$('truck').value;db.calc.trip='';autoCargo();keep();drawGps();result();if(found.length)build(true)};
 $('customer').onchange=()=>{const v=$('customer').value;if(v==='+'){fill();return form('customers','','calc')}db.calc.customer=v;keep()};
 function fill(){
   $('truck').innerHTML=`<option value="">${_('Виберіть машину')}</option>`+db.trucks.map(t=>`<option value="${esc(t.id)}">${esc([t.name,t.make].filter(Boolean).join(', '))}</option>`).join('');
@@ -443,10 +443,15 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- GPS ---------- */
-const gps=track.gps;let gpsHtml='';
+const gps=track.gps;let gpsHtml='',onlyHtml='';
+// A trip opened from the journal leaves only its own truck on the map. calc.trip: the id of that trip
+const mapTrip=()=>db.calc.trip&&db.trips.find(t=>t.id===db.calc.trip);
+const tracker=id=>{const t=truck(id);return t&&track.unitOf(t)};
 function drawGps(){
-  const mine=new Map(db.trucks.map(t=>[track.unitOf(t),t]));
-  view.trucks(gps.units.filter(u=>u.at).map(u=>({...u,...track.now(u),name:mine.get(u)?.name||u.name})),!!gps.units.length);
+  const mine=new Map(db.trucks.map(t=>[track.unitOf(t),t])),trip=mapTrip(),his=trip&&tracker(db.calc.truck),name=u=>(u===his?truck(db.calc.truck):mine.get(u))?.name||u.name;
+  view.trucks(gps.units.filter(u=>u.at&&(!trip||u===his)).map(u=>({...u,...track.now(u),name:name(u)})),!!gps.units.length,!!trip&&gps.state!=='off');
+  const only=trip&&gps.units.length?`<b>${esc(truck(db.calc.truck)?.name||trip.truck||_('Машина рейсу'))}</b>: ${his?esc(track.now(his).text):_('трекера немає')}<br><button type="button" class="link" id="allTrucks">${_('Показати всі фури')}</button>`:'';
+  if(only!==onlyHtml){$('only').innerHTML=onlyHtml=only;$('only').hidden=!only}
   document.querySelectorAll('[data-gps]').forEach(b=>{const t=truck(b.dataset.gps),u=t&&track.unitOf(t),n=u&&track.now(u);b.hidden=!u;if(u){b.textContent=n.text;b.className='link gps '+n.kind;b.disabled=!u.at}});
   const s=gps.state,host=`<b>${esc(gps.host)}</b>`,off=`<button type="button" data-g="stop">${_('Відключити')}</button>`,alone=gps.units.filter(u=>!mine.has(u)).map(u=>u.name),p=n=>String(n).padStart(2,'0'),d=new Date(gps.at);
   const html=`<div class="set"><h2>${_('Де зараз фури')}</h2>`+(s==='off'||s==='over'?`${s==='over'?`<p class="warn">${_('Доступ до трекерів закінчився. Увійдіть ще раз.')}</p>`:`<p class="mut">${_('Якщо на фурах стоять трекери й ви дивитесь їх у Wialon, програма покаже ці фури на своїй карті. Впишіть адресу сайту, де ви їх дивитесь, і увійдіть там як завжди. Пароль вводиться на тому сайті, MyWay його не бачить.')}</p>`}
@@ -462,8 +467,10 @@ $('l-gps').addEventListener('submit',e=>{
   if(!track.connect(h))say(_('Браузер не дав відкрити вікно входу. Дозвольте спливаючі вікна для цього сайту.'));
 });
 $('l-gps').addEventListener('click',e=>{const k=e.target.closest('[data-g]')?.dataset.g;if(k)track[k]()});
+$('only').onclick=e=>{if(e.target.id==='allTrucks'){db.calc.trip='';keep();drawGps()}};
 $('l-trucks').addEventListener('click',e=>{
-  const t=truck(e.target.closest('[data-gps]')?.dataset.gps),u=t&&track.unitOf(t);if(!u)return;
+  const id=e.target.closest('[data-gps]')?.dataset.gps,u=id&&tracker(id);if(!u)return;
+  if(db.calc.trip&&db.calc.truck!==id){db.calc.trip='';keep();drawGps()}
   addEventListener('hashchange',()=>{$('map').scrollIntoView({block:'nearest'});view.look(u.id)},{once:true});location.hash='route';
 });
 
@@ -483,7 +490,7 @@ function confirmTrip(){
   if(Number.isNaN(r.days))return say(_('Вивантаження раніше за завантаження. Виправте дати.'));
   if(Date.now()-lastTrip<1000)return;lastTrip=Date.now(); // a double click must not save the trip twice
   const id=uid();
-  db.trips.push({id,date,loadTime:c.loadTime,unloadDay:dated(c.unloadDay)?c.unloadDay:'',unloadTime:c.unloadTime,days:r.days,eur:eur(),way:texts.map(s=>s.trim()).filter(Boolean).join(' – '),driver:driver(t.driver)?.name||'',truck:truckName(t),customer:customers.byId(c.customer)?.id||'',km:r.total,litres:r.litres,fuel:r.fuel,extra:r.extra,cost:r.cost,pay:r.paid?r.pay:null,wage:r.paid?r.wage:null,profit:r.paid?r.profit:null,terms:r.terms,calc:structuredClone(c)});
+  db.trips.push({id,date,loadTime:c.loadTime,unloadDay:dated(c.unloadDay)?c.unloadDay:'',unloadTime:c.unloadTime,days:r.days,eur:eur(),way:texts.map(s=>s.trim()).filter(Boolean).join(' – '),driver:driver(t.driver)?.name||'',truck:truckName(t),customer:customers.byId(c.customer)?.id||'',km:r.total,litres:r.litres,fuel:r.fuel,extra:r.extra,cost:r.cost,pay:r.paid?r.pay:null,wage:r.paid?r.wage:null,profit:r.paid?r.profit:null,terms:r.terms,calc:{...structuredClone(c),trip:''}});
   F.from=F.to=F.driver=F.truck='';keep();trips();say(_('Рейс записано в журнал.'),()=>{db.trips=db.trips.filter(x=>x.id!==id);keep();trips()});
 }
 const EDIT=['days','km','litres','fuel','extra','cost','pay','wage','profit'];
@@ -562,7 +569,7 @@ function card(t){
   const line=(...cells)=>`<tr class="edit">${cells.map(([c,area='',s='',n=1])=>`<td class="${c}" colspan="${n}"${area&&` style="grid-area:${area}"`}>${s}</td>`).join('')}</tr>`; // the areas serve narrow windows
   return line(['turn','turn',`<button class="more" data-fold aria-expanded="true" aria-label="${_('Згорнути')}"></button>`],['when','load',customers.light(t,'')+load],['where','way',`<label><span>${NAME.way}</span><textarea rows="${t.way.length>32?2:1}" ${at('way')}>${esc(t.way)}</textarea></label>`],['who','driver',list('driver',choice('driver',db.drivers.map(d=>d.name)),'<i class="alert" aria-hidden="true">!</i>')],['km r','km',sum('km')],['pay r','pay',sum('pay',customers.payment(t,true))],['cost r','cost',sum('cost')],['wage r','wage',sum('wage')],['profit r','profit',sum('profit',`${plan('profit')}<small data-note>${note(t)}</small>`)])
     +line(['turn'],['when','unload',unload],['where','customer',list('customer',customers.options('—')(t.customer))],['who','truck',list('truck',choice('truck',db.trucks.map(truckName)))],['km r','litres',sum('litres')],['pay r','paid',plan('pay')],['cost r','fuel',sum('fuel')],['wage'],['profit'])
-    +line(['turn'],['when','days',`<div class="few">${sum('days')}<small title="${esc(customers.lacks(t))}">${customers.state(t)}</small></div>`],['do','do',`<button data-open="${id}">${_('Відкрити в розрахунку')}</button><button data-firm="${id}">${_('Переглянути замовника')}</button><button data-tdel="${id}">${_('Видалити рейс')}</button>`,4],['cost r','extra',sum('extra',`${plan('extra')}<small class="what">${esc(what(t))}</small>`)],['fold','fold',`<button data-fold>${_('Згорнути')}</button>`,2]);
+    +line(['turn'],['when','days',`<div class="few">${sum('days')}<small title="${esc(customers.lacks(t))}">${customers.state(t)}</small></div>`],['do','do',`<button data-open="${id}">${_('Показати на карті')}</button><button data-firm="${id}">${_('Переглянути замовника')}</button><button data-tdel="${id}">${_('Видалити рейс')}</button>`,4],['cost r','extra',sum('extra',`${plan('extra')}<small class="what">${esc(what(t))}</small>`)],['fold','fold',`<button data-fold>${_('Згорнути')}</button>`,2]);
 }
 // What the fields tell by their look
 function looks(t){
@@ -687,9 +694,18 @@ $('l-trips').onclick=e=>{
   if('fold'in d||x.closest('.edit>.turn'))return unfold(opened,'',false,!e.detail);
   const t=db.trips.find(x=>x.id===(d.open||d.tdel));if(!t)return;
   if(d.open){
-    const old=structuredClone(db.calc),open=c=>{db.calc=c;normal(db);if(!truck(c.truck))db.calc.truck='';texts=stops().map(s=>s?.label||'');if(!stops()[0]&&c.from){texts[0]=c.from;texts[texts.length-1]=c.to||''}changed();fill();keepPrice();rename(stops()).then(ok=>{if(ok){texts=stops().map((s,i)=>s?.label||texts[i]);keep();drawStops()}})};
-    open({...structuredClone(t.calc),customer:t.customer||'',loadDay:t.date,loadTime:t.loadTime||'',unloadDay:t.unloadDay||'',unloadTime:t.unloadTime||''});place.route=0;location.hash='route';tab('way');say(_('Рейс відкрито в розрахунку.'),()=>open(old));
-  }else sure(_('Видалити рейс?'),`${dmy(t.date)}, ${t.way}`,()=>{const o=pull('trips',t.id);if(!o)return;keep();trips();say(_('Рейс видалено.'),()=>{o.back();keep();trips()})});
+    const old=structuredClone(db.calc),open=async c=>{
+      db.calc=c;normal(db);const now=db.calc;if(!truck(now.truck))now.truck=now.trip&&db.trucks.find(x=>truckName(x)===t.truck)?.id||'';
+      if(!now.auto)now.own={km:!!String(now.km).trim(),toll:!!String(now.toll).trim()}; // figures typed by hand stay when the route is found
+      texts=stops().map(s=>s?.label||'');if(!stops()[0]&&c.from){texts[0]=c.from;texts[texts.length-1]=c.to||''}changed();fill();keepPrice();
+      const ok=await rename(stops());if(db.calc!==now)return;if(ok){texts=stops().map((s,i)=>s?.label||texts[i]);keep();drawStops()}
+      if(texts.every(s=>s.trim()))await build(true);
+      const u=now.trip&&tracker(now.truck);if(db.calc===now&&!found.length&&u?.at)view.look(u.id);
+    };
+    addEventListener('hashchange',()=>$('map').scrollIntoView({block:'nearest'}),{once:true});
+    place.route=0;location.hash='route';tab('way');
+    open({...structuredClone(t.calc),trip:t.id,customer:t.customer||'',loadDay:t.date,loadTime:t.loadTime||'',unloadDay:t.unloadDay||'',unloadTime:t.unloadTime||''});say(_('Рейс відкрито на карті й у розрахунку.'),()=>open(old));
+  }else sure(_('Видалити рейс?'),`${dmy(t.date)}, ${t.way}`,()=>{const o=pull('trips',t.id);if(!o)return;keep();trips();drawGps();say(_('Рейс видалено.'),()=>{o.back();keep();trips();drawGps()})});
 };
 
 /* ---------- rates ---------- */

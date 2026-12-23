@@ -1,7 +1,7 @@
 // Data is saved automatically after every change. Do not change the key or the format: the user's saved data depends on them.
 import{dayCount}from'./util.js';
 const KEY='tbl-data';
-const blank=()=>({stops:[null,null],mode:'both',truck:'',customer:'',km:'',cargo:'',empty:'',price:'',pay:'',toll:'',auto:false,own:{},extras:[],tolls:true,fuel:{},load:'',loadDay:'',loadTime:'',unloadDay:'',unloadTime:''});
+const blank=()=>({trip:'',stops:[null,null],mode:'both',truck:'',customer:'',km:'',cargo:'',empty:'',price:'',pay:'',toll:'',auto:false,own:{},extras:[],tolls:true,fuel:{},load:'',loadDay:'',loadTime:'',unloadDay:'',unloadTime:''});
 export const valid=d=>!!d&&d.v===1&&Array.isArray(d.drivers)&&Array.isArray(d.trucks)&&!!d.calc&&Array.isArray(d.calc.extras);
 /* For a day after the driver's pay was added, both the first and the last day of a trip counted, one more than now.
    Such trips are counted again. Days and pay typed by the user stay. */

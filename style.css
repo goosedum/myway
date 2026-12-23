@@ -90,7 +90,7 @@ nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-wi
 .mapcard{position:relative;overflow:hidden;height:calc(100vh - 248px);min-height:440px}
 #map{position:absolute;inset:0;background:#dfe7e4}
 .float{position:absolute;z-index:2;background:#fff;border-radius:12px;box-shadow:0 4px 18px #0002;font-size:14px}
-#hint{top:12px;left:12px;max-width:min(420px,calc(100% - 210px));padding:9px 14px}
+#notes{position:absolute;z-index:2;top:12px;left:12px;display:grid;gap:8px;justify-items:start;max-width:min(420px,calc(100% - 210px));pointer-events:none}#notes .float{position:static;padding:9px 14px;pointer-events:auto}#only .link{min-height:0;padding:0;font-size:14px;text-align:left}
 #hint:empty,#variants:empty{display:none}
 #layers{top:12px;right:52px}
 #layers summary{padding:9px 14px;cursor:pointer;font-weight:600}
@@ -152,7 +152,7 @@ dialog h2{font-size:21px}
 .act{display:flex;justify-content:flex-end;gap:8px}
 #msg{position:fixed;z-index:20;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;max-width:calc(100vw - 32px)}
 body:has(#v-trips:not([hidden]) .sheet) #msg{bottom:76px}
-#msg button{background:none;border-color:#ffffff66;min-height:34px}
+#msg button{flex:none;background:none;border-color:#ffffff66;min-height:34px}
 a{color:var(--acc)}
 @media(max-width:1180px){#v-route{grid-template-columns:350px minmax(0,1fr)}#panel .g2 label{font-size:12.5px}#panel .pair input{font-size:13px;padding-inline:4px}body{grid-template-columns:72px minmax(0,1fr)}aside{width:72px}nav a span,#saved{display:none}.logo{font-size:0;padding:0 8px 22px}nav a{justify-content:center}#rate{display:none}#sw,#sw div{flex-direction:column;padding:0;gap:4px}#sw button{padding:0}#copy,#copy .link{font-size:11.5px}#copy{padding:0;margin-inline:-8px}#result{grid-template-columns:1fr}}
 /* Narrow windows: the panel is a low bar on top, all in one line of 44px. The finger areas fill the height of the line, the shapes drawn in them are smaller.
