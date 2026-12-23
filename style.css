@@ -146,7 +146,18 @@ body:has(#v-trips:not([hidden]) .sheet) #msg{bottom:76px}
 #msg button{background:none;border-color:#ffffff66;min-height:34px}
 a{color:var(--acc)}
 @media(max-width:1180px){#v-route{grid-template-columns:350px minmax(0,1fr)}#panel .g2 label{font-size:12.5px}#panel .pair input{font-size:13px;padding-inline:4px}body{grid-template-columns:72px minmax(0,1fr)}aside{width:72px}nav a span,#saved{display:none}.logo{font-size:0;padding:0 8px 22px}nav a{justify-content:center}#rate{display:none}#sw,#sw div{flex-direction:column;padding:0;gap:4px}#sw button{padding:0}#copy,#copy .link{font-size:11.5px}#copy{padding:0;margin-inline:-8px}#result{grid-template-columns:1fr}}
-@media(max-width:860px){body{display:block}aside{position:sticky;inset:0 0 auto;width:auto;flex-direction:row;padding:10px;border:0;border-bottom:1px solid var(--line)}.logo{padding:0 6px}nav{display:flex}#sw,#sw div{flex-direction:row}#sw{margin:0 0 0 auto}#sw button{padding:0 7px}#v-route{grid-template-columns:minmax(0,1fr);padding:10px}#panel{height:auto;position:static}.mapcard{height:70vh}.page{padding:16px 10px}}
+/* Narrow windows: the panel is a low bar on top, all in one line of 44px. The finger areas fill the height of the line, the shapes drawn in them are smaller.
+   The body grows with the page, else the bar leaves the screen after the first window; the padding keeps a field in focus from hiding under the bar */
+@media(max-width:860px){html{scroll-padding-top:53px}body{display:block;height:auto}#v-route{grid-template-columns:minmax(0,1fr);padding:10px}#panel{height:auto;position:static}.mapcard{height:70vh}.page{padding:16px 10px}
+aside{position:sticky;z-index:10;inset:0 0 auto;width:auto;flex-flow:row;align-items:center;gap:0 8px;padding:0 8px;border:0;border-bottom:1px solid var(--line);font-size:clamp(10.5px,3.05vw,11.5px);line-height:14px}aside :not(.link):focus-visible{outline-offset:-3px}
+.logo{flex:none;gap:0;margin:0 -4px;padding:5px 4px}.logo svg{width:24px}
+nav{position:relative;z-index:1;display:flex;flex:1 0 auto;gap:0;height:44px}nav a{flex:1 0 auto;flex-direction:column;gap:1px;min-width:40px;padding:0 3px;border:solid #0000;border-width:2px 1px;background-clip:padding-box!important}nav a span{display:block}
+#copy{order:1;flex:1 1 min(174px,40%);align-content:center;min-height:34px;margin:0;line-height:inherit}#copy,#copy .link{font-size:inherit}#copy .link{position:relative}#copy .link::after{content:"";position:absolute;inset:-17px -4px -10px}
+#sw,#sw div{flex-direction:row;gap:0}#sw{order:2;flex:none;margin:0;gap:6px}#sw div{align-items:center;height:26px;border-radius:9px;outline:1px solid var(--line);outline-offset:-1px}
+#sw button{width:32px;min-height:34px;border:solid #0000;border-width:7px 3px;border-radius:9px/13px;background-clip:padding-box!important}#sw [aria-pressed=true]{border-color:#0000}}
+/* Phones: the tabs have a line of their own, the line above them, 34px and a gap of 4px, scrolls away and comes back for the keyboard. The logo leads where the first tab does, so it gives way to the note */
+@media(max-width:639px){aside{flex-flow:wrap;top:-38px;padding-top:4px;font-size:clamp(10.5px,3.05vw,12.5px);line-height:16px}aside:has(:is(.logo,#sw button,#copy .link):focus-visible){top:0}nav{order:3;flex-basis:100%;margin-inline:-4px}nav a{padding:0;font-size:min(3.3vw,13px)}}
+@media(max-width:359px),(min-width:640px) and (max-width:699px){.logo{display:none}}
 .tip{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#e3e8e6;color:#3f4d48;font:700 11px/1 Manrope,sans-serif;cursor:help;vertical-align:1px}
 .tip::before{content:"?"}
 .tip:hover,.tip:focus-visible{background:var(--acc);color:#fff}
