@@ -1,9 +1,10 @@
 import{$,esc,fmt}from'./util.js';
 import{_,lang}from'./lang.js';
+import{TRUCK}from'./truck.js';
 export const KINDS={toll:{n:_('Платні дороги'),c:'#c2185b'},border:{n:_('Кордони'),c:'#1d4ed8'},customs:{n:_('Митниці'),c:'#6d28d9'},parking:{n:_('Стоянки для вантажівок'),c:'#0e7490'},fuel:{n:_('Заправки для вантажівок'),c:'#a16207'},limit:{n:_('Обмеження висоти й маси'),c:'#b91c1c'}};
 const on=Object.fromEntries(Object.keys(KINDS).map(k=>[k,true]));
 let map,ready=false,ends=[],pins=[],popup,cb,last=null,lastMarks=[],lastStops=[],lines=0;
-$('layers').lastElementChild.innerHTML=Object.entries(KINDS).map(([k,v])=>`<label><input type="checkbox" id="ly-${k}" data-k="${k}" checked><i style="background:${v.c}"></i>${v.n}</label>`).join('')+`<label id="ly-gps" hidden><input type="checkbox" data-k="gps" checked><i class="gpsdot"></i>${_('Мої фури зараз')}</label><p class="mut" id="lnote"></p>`;
+$('layers').lastElementChild.innerHTML=Object.entries(KINDS).map(([k,v])=>`<label><input type="checkbox" id="ly-${k}" data-k="${k}" checked><i style="background:${v.c}"></i>${v.n}</label>`).join('')+`<label id="ly-gps" hidden><input type="checkbox" data-k="gps" checked><span class="gpsicon">${TRUCK}</span>${_('Мої фури зараз')}</label><p class="mut" id="lnote"></p>`;
 on.gps=true;
 $('layers').onchange=e=>{on[e.target.dataset.k]=e.target.checked;if(e.target.dataset.k==='gps')return drawFleet();marks(lastMarks);tolls()};
 export const note=t=>$('lnote').textContent=t;
@@ -59,17 +60,19 @@ let fleet=[],carts=[],card=null,shownId=null,single=false;
 const inside=g=>g.map(u=>`<p><b>${esc(u.name)}</b><br>${esc(u.text)}</p>`).join('');
 function drawFleet(){
   if(!map)return;carts.forEach(m=>m.remove());carts=[];const groups=[];
-  if(on.gps)for(const u of fleet){const p=map.project(u.at),g=groups.find(g=>Math.abs(g.p.x-p.x)<70&&Math.abs(g.p.y-p.y)<30);g?g.push(u):groups.push(Object.assign([u],{p}))}
+  if(on.gps)for(const u of fleet){const p=map.project(u.at),g=groups.find(g=>Math.abs(g.p.x-p.x)<100&&Math.abs(g.p.y-p.y)<36);g?g.push(u):groups.push(Object.assign([u],{p}))}
   for(const g of groups){
     const b=document.createElement('button'),k=['go','stand','old'].find(k=>g.some(u=>u.kind===k)),one=g.length===1&&k==='go';
-    b.type='button';b.className='cart '+k;b.innerHTML=`<i>${one?`<svg viewBox="0 0 12 12" style="transform:rotate(${Math.round(g[0].course)}deg)"><path d="M6 1 10 11 6 8.500 2 11z"/></svg>`:g.length>1?g.length:''}</i><span>${g.map(u=>esc(u.name)).join('<br>')}</span>`;
-    b.setAttribute('aria-label',g.map(u=>`${u.name}: ${u.text}`).join('. '));b.onclick=()=>openCard(g);
-    carts.push(new maplibregl.Marker({element:b,anchor:'left',offset:[-11,0]}).setLngLat(g[0].at).addTo(map));
+    b.type='button';b.className='cart '+k;
+    // A moving truck looks the way it goes, and the arrow shows the exact direction
+    b.innerHTML=`<i${one&&g[0].course%360<180?' class="right"':''}>${TRUCK}${one?`<em><svg viewBox="0 0 12 12" style="transform:rotate(${Math.round(g[0].course)}deg)"><path d="M6 1 10 11 6 8.500 2 11z"/></svg></em>`:g.length>1?`<em>${g.length}</em>`:''}</i><span>${g.map(u=>esc(u.name)).join('<br>')}</span>`;
+    b.setAttribute('aria-label',g.map(u=>`${u.name}: ${u.text}`).join('. '));b.onclick=()=>setTimeout(openCard,0,g); // later than the map gets the same click, which closes the cards
+    carts.push(new maplibregl.Marker({element:b,anchor:'left',offset:[-26,0]}).setLngLat(g[0].at).addTo(map));
   }
   const g=shownId!=null&&groups.find(g=>g.some(u=>u.id===shownId));if(g)card.setLngLat(g[0].at).setHTML(inside(g));else card?.remove();
 }
 function openCard(g){
-  card?.remove();card=new maplibregl.Popup({offset:14,className:'cartcard'}).setLngLat(g[0].at).setHTML(inside(g)).addTo(map);
+  card?.remove();card=new maplibregl.Popup({offset:20,className:'cartcard'}).setLngLat(g[0].at).setHTML(inside(g)).addTo(map);
   shownId=g[0].id;card.on('close',()=>shownId=null);
 }
 // `only`: this is the truck of the opened trip, so the map must show it together with the route, and nothing may cover it
