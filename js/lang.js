@@ -183,6 +183,7 @@ const EN={
  "Додаткові, грн": "Extra, UAH",
  "л": "l",
  "перевірте дати": "check the dates",
+ "Згорнути": "Collapse",
  "Усі дані рейсу": "All data of the trip",
  "Відкрити в розрахунку": "Open for calculation",
  "Рейс відкрито в розрахунку.": "Trip opened for calculation.",

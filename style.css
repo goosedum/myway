@@ -114,7 +114,7 @@ nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-wi
 #result .big{font-size:38px;overflow-wrap:anywhere;line-height:1.1;font-weight:800;letter-spacing:-.02em}
 #result .loss{color:var(--bad)}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px 24px;margin:0}
-.kv dt{color:var(--mut);font-size:13px}.kv dd{margin:0;overflow-wrap:anywhere;font-weight:700;font-size:16px}.kv small{display:block;font-weight:500;font-size:13px;line-height:1.35;color:var(--mut)}.kv .warn{color:var(--bad)}.wage{margin-top:12px}.wage dd{font-size:20px;line-height:1.35}
+.kv dt{color:var(--mut);font-size:13px}.kv dd{margin:0;overflow-wrap:anywhere;font-weight:700;font-size:16px}.kv small{display:block;font-weight:500;font-size:13px;line-height:1.35;color:var(--mut)}.kv .warn{color:var(--bad)}.kv.wage{margin-top:12px}.wage dd{font-size:20px;line-height:1.35}
 .conf{display:flex;flex-wrap:wrap;gap:10px;align-items:end;grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px}
 .conf .mut{flex:1 1 240px}
 #along{padding:20px 24px;display:grid;gap:14px}
@@ -155,21 +155,21 @@ a{color:var(--acc)}
 @keyframes spin{to{transform:rotate(1turn)}}
 .run{grid-column:1/-1}
 @media(max-width:1400px){.page{padding-inline:8px}}
-/* Journal: a trip takes two lines, the main figures above and the lesser ones below. A click unfolds its fields.
+/* Journal: a trip takes two lines, the main figures above and the lesser ones below. A click turns it into fields in the same columns.
    The page scrolls as a whole, the headings and the totals stay on the screen */
 #v-trips header{align-items:end;gap:12px 20px;margin-bottom:16px}#v-trips h1{line-height:42px}
 #filter{display:flex;flex-wrap:wrap;gap:10px;align-items:end}#filter label{width:150px}
 #v-trips>#l-trips{padding:0;overflow:clip}
-.sheet{border-collapse:separate;border-spacing:0}
-.sheet :is(td,th){padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.ampm{--clock:30px}.sheet{--side:12px;--lamp:32px;border-collapse:separate;border-spacing:0}
+.sheet :is(td,th){padding:9px var(--side);border-bottom:1px solid var(--line);vertical-align:top}
 .sheet :is(b,small){display:block;overflow-wrap:break-word}.sheet b{font-size:15px;line-height:22px;font-weight:600}
 .sheet small,.firm{min-height:19px;font-size:13px;line-height:19px;font-weight:500;color:var(--mut)}
 .sheet thead th{position:sticky;top:0;z-index:2;padding-block:8px;background:var(--bg);line-height:18px}
 .sheet thead button{min-height:0;padding:0;border:0;background:none;font-size:13px;line-height:18px;color:var(--ink)}.sheet thead div,.sheet thead div button{font-size:12.5px;font-weight:500;color:var(--mut)}.sheet thead div button:last-child:not(:first-child){margin-left:3px}.sheet thead div button:first-child:not(:last-child){margin-right:3px}
 .sheet thead button:hover{text-decoration:underline;text-underline-offset:3px}.sheet thead button.on{color:var(--acc)}
 .sheet tfoot th{position:sticky;bottom:0;z-index:2;border:0;border-top:1px solid var(--line);background:var(--card)}.sheet tfoot th::before{content:"";position:absolute;inset:auto 0 100%;height:10px;background:linear-gradient(#0000,#0f1f1a0f);pointer-events:none}.sheet tfoot b{font-weight:800}.sheet tfoot span{font-weight:600}
-.sheet .when{width:182px;padding-left:38px!important}.sheet td.when{position:relative}.sheet .when .state{position:absolute;left:15px;top:15px}
-.sheet .who{width:158px}.sheet .km{width:90px}.sheet .pay{width:124px}.sheet .cost{width:120px}.sheet .wage{width:102px}.sheet .profit{width:116px}.sheet .turn{width:42px;padding-inline:2px 14px}.sheet thead .cost div{margin-left:-60px}.turn .more{min-height:22px;justify-content:end}
+.sheet .when{width:calc(var(--lamp) + 150px + var(--clock,0px) + var(--side));padding-left:var(--lamp)!important}.sheet td.when{position:relative}.sheet .when .state{position:absolute;left:12px;top:15px}
+.sheet :is(td,th){width:calc(var(--text) + 2*var(--side))}.sheet .where{width:auto}.sheet .who{--text:146px}.sheet .km{--text:66px}.sheet .pay{--text:100px}.sheet .cost{--text:96px}.sheet .wage{--text:78px}.sheet .profit{--text:98px;padding-right:calc(var(--side) + 6px)}.sheet .turn{width:calc(var(--side) + 14px);padding-inline:calc(var(--side) + 2px) 0}.sheet thead .cost div{margin-left:-60px}.turn .more{min-height:22px}
 .where b{font-weight:700}.sheet td.profit b{font-size:17px;font-weight:800}.loss{color:var(--bad)}
 .brief{cursor:pointer}.sheet tbody>tr>td{border-bottom:1px solid var(--line)}
 /* A click on a value leads to its field */
@@ -178,31 +178,44 @@ a{color:var(--acc)}
 .firm{display:block;min-height:0;padding:0;border:0;background:none;text-align:left}.firm[data-firm]{color:var(--acc)}.firm span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.firm:hover{text-decoration:underline;text-underline-offset:3px}
 .sheet button.lack{display:flex;align-items:center;min-height:22px;padding:0;border:0;background:none;font-size:15px;line-height:22px;font-weight:600}
 .lack{color:var(--bad)}.alert{display:inline-grid;place-items:center;width:17px;height:17px;margin-right:6px;border-radius:50%;background:var(--bad);color:#fff;font:800 12px/1 Manrope,sans-serif}
-.open>tr>td{background:#f1f7f5}.open>tr>td:first-child{box-shadow:inset 4px 0 var(--acc)}.sheet .open>.brief>td{border:0;padding-bottom:10px}.sheet tbody:focus{outline:0}
-.sheet .all>td{padding:6px 14px 20px 38px}
-.trip{width:0;min-width:100%;display:grid;grid-template-columns:minmax(0,1fr) 196px;gap:16px 28px}
-.fields{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px 12px;align-items:start}
-.fields>*{grid-column:span 2;font-size:13px;line-height:19px;color:var(--mut)}.fields>.f-way{grid-column:span 4}.fields>:is(.f-customer,.f-truck,.f-date,.f-unloadDay){grid-column:span 3}
-.fields :is(input,select,textarea){width:100%!important;min-height:36px;margin:3px 0 0!important;padding:5px 9px;border-radius:8px;font-size:14.5px;color:var(--ink);font-variant-numeric:tabular-nums}.fields textarea{field-sizing:content;resize:none;line-height:24px}
-.fields select{padding-left:5px}.fields .pair input{width:auto!important}.fields input.bad{color:var(--bad)}
-.fields small{min-height:0;padding:2px 0 0 10px;font-size:12.5px;line-height:17px}.fields small:empty{display:none}.what{white-space:pre-line}
-.do{display:grid;gap:8px;align-content:start;padding-top:22px}.do button{width:100%;min-height:36px;padding:0 10px}.do [data-tdel]{color:var(--bad)}
-@media(max-width:1400px){.sheet :is(td,th){padding-inline:8px}.sheet .when{width:174px;padding-left:34px!important}.sheet .when .state{left:12px}.sheet .who{width:148px}.sheet .km{width:80px}.sheet .pay{width:116px}.sheet .cost{width:112px}.sheet .wage{width:94px}.sheet .profit{width:108px}.sheet .turn{width:34px;padding-inline:2px 10px}.sheet .all>td{padding:6px 12px 18px 34px}.trip{column-gap:20px}}
-@media(min-width:1600px){.sheet .who{width:220px}.sheet .km{width:124px}.sheet .pay{width:160px}.sheet .cost{width:170px}.sheet .wage{width:140px}.sheet .profit{width:156px}}
+@media(min-width:1800px){.sheet .who{--text:196px}.sheet .km{--text:100px}.sheet .pay{--text:136px}.sheet .cost{--text:146px}.sheet .wage{--text:116px}.sheet .profit{--text:138px}}
 @media(max-width:1300px){#filter{gap:8px}#filter label{width:136px}}
-/* Narrow windows: the buttons go under the fields, the lesser columns stay only in the unfolded trip */
-@media(min-width:1181px) and (max-width:1260px){.sheet .km{display:none}}
-@media(max-width:1180px){.trip{grid-template-columns:minmax(0,1fr)}.do{display:flex;flex-wrap:wrap;padding:0}.do button{width:auto;padding:0 16px}}
-@media(max-width:1000px){.sheet :is(.km,.wage){display:none}}
-@media(max-width:860px){.sheet thead th{position:static}.sheet :is(.who,.cost){display:none}.fields{grid-template-columns:repeat(6,minmax(0,1fr))}.fields>:is(.f-way,.f-truck){grid-column:1/-1}.fields>.f-driver{grid-column:span 3}}
-@media(max-width:520px){.sheet .pay{display:none}.sheet .when{width:auto}.sheet .all>td{padding-inline:12px}.fields>:is(.f-date,.f-unloadDay){grid-column:1/-1}.fields>:is(.f-days,.f-km,.f-litres){grid-column:span 2}.fields>:is(.f-pay,.f-cost,.f-fuel,.f-extra,.f-wage,.f-profit){grid-column:span 3}}
+.open>tr>td{background:#f1f7f5}.open>tr>td:first-child{box-shadow:inset 4px 0 var(--acc)}.sheet tbody:focus{outline:0}
+/* Fields: 6px wider than the text on each side, so the figures in them stay in line with the column */
+.sheet .edit>td{padding:0 calc(var(--side) - 6px) 5px;border:0}.sheet .edit:first-child>td{padding-top:9px}.sheet .edit:last-child>td{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sheet .edit>.when{padding-left:calc(var(--lamp) - 6px)!important}.sheet .edit>:is(.profit,.fold){padding-right:var(--side)}.edit .state{top:38px!important}
+.edit :is(label,.when div)>span{display:block;padding-inline:6px;font-size:12.5px;line-height:17px;color:var(--mut);white-space:nowrap}
+.edit :is(input,select,textarea){width:100%!important;min-height:33px;margin:2px 0 0!important;padding:3px 5px;border-radius:7px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.edit :focus-visible{outline-width:2px;outline-offset:0}.edit textarea{field-sizing:content;resize:none;line-height:25px}.edit select{padding-inline:1px}.edit .r input{text-align:right}.edit .profit input{font-size:15px;font-weight:800}
+.edit .pair{flex-wrap:nowrap}.edit .pair input{width:0!important;padding-inline:5px 3px}.edit .pair [type=time]{flex:0 0 calc(54px + var(--clock,0px))}.edit input:is(.bad,.loss){color:var(--bad)}
+.edit small{min-height:0;padding:1px 6px 0;font-size:12.5px;line-height:17px}.edit [data-plan]{min-height:18px}.edit small:empty:not([data-plan]),.edit [data-plan=extra]:empty{display:none}.edit .what{margin-left:-60px;white-space:pre-line}
+.edit label.lack>span{color:var(--bad);font-weight:600}.edit .lack select{border-color:var(--bad)}.edit label:not(.lack) .alert{display:none}.edit .alert{width:14px;height:14px;margin-right:4px;font-size:10px}
+.few{display:flex;gap:6px}.few label{flex:0 0 62px}.few>small{padding-top:28px}
+.edit button{min-height:33px;padding:0 12px;font-size:13.5px}.sheet .edit>:is(.do,.fold){padding-top:19px}.do button+button{margin-left:6px}.do [data-tdel]{color:var(--bad)}.fold{text-align:right}
+.sheet .edit>.turn{padding-inline:calc(var(--side) + 2px) 0;cursor:pointer}.edit .more{min-height:33px;margin-top:19px;padding:0}
+@media(max-width:1560px){.sheet{--side:10px}}@media(max-width:1440px){.sheet{--side:8px}}
+@media(max-width:1300px){.sheet .when{width:calc(180px + var(--clock,0px))}.sheet .who{--text:120px}.edit :is(.pair input,select){font-size:13px}.edit .pair [type=time]{flex-basis:calc(50px + var(--clock,0px))}.do button{padding-inline:10px}}
+/* Narrow windows: the rows are grids. The columns that do not fit are seen in the open trip only, under the others */
+@media(max-width:1130px),(min-width:1181px) and (max-width:1269px){
+.sheet{--cols:22px calc(180px + var(--clock,0px)) repeat(2,minmax(0,1fr)) 160px 116px 140px 114px}.sheet,.sheet :is(thead,tbody,tfoot){display:block}.sheet :is(tr,.open){display:grid;grid-template-columns:var(--cols)}
+.sheet :is(td,th){width:auto!important}.sheet tr>.where{grid-column:span 2}.sheet tfoot th:first-child{grid-column:span 4}.sheet tr:not(.edit)>:is(.km,.wage){display:none}
+.sheet :is(thead,tfoot){position:sticky;top:0;z-index:2}.sheet tfoot{top:auto;bottom:0}
+.sheet .open{grid-template-areas:"turn load way way driver pay cost profit" ". unload customer customer truck paid fuel wage" ". days km litres . . extra ." ". do do do do do extra fold";padding-block:6px 10px;border-bottom:1px solid var(--line);background:#f1f7f5;box-shadow:inset 4px 0 var(--acc)}.sheet .open.lit{background:var(--soft)}
+.sheet .edit{display:contents}.sheet .edit:nth-child(n)>td{padding-block:0 5px;border:0;background:none;box-shadow:none;animation:none}.edit>td:empty{display:none}.sheet .edit:nth-child(n)>:is(.do,.fold){padding-top:6px}.sheet .cost small{white-space:normal}.edit>.do{padding-left:calc(var(--lamp) - 6px)!important}.edit .state{top:29px!important}.sheet .edit>.wage{padding-right:var(--side)}}
+@media(max-width:960px){.sheet{--cols:22px calc(180px + var(--clock,0px)) repeat(2,minmax(0,1fr)) 160px 116px 114px}.sheet tr:not(.edit)>.cost{display:none}
+.sheet .open{grid-template-areas:"turn load way way driver pay profit" ". unload customer customer truck paid wage" ". days km litres cost fuel extra" ". do do do do do fold"}.edit .what{margin:0}.sheet .edit:last-child>.cost{padding-right:var(--side)}}
+@media(max-width:860px){.sheet thead{position:static}}
+@media(max-width:800px){.sheet{--cols:22px calc(180px + var(--clock,0px)) repeat(2,minmax(0,1fr)) 116px 114px}.sheet tr:not(.edit)>.who{display:none}
+.sheet .open{grid-template-areas:"load load load load . ." "unload unload unload unload . ." "way way way way way way" "customer customer customer customer customer customer" "driver driver driver truck truck truck" "days days km km litres litres" "pay pay pay paid paid paid" "cost cost fuel fuel extra extra" "wage wage wage profit profit profit" "do do do do do do" "fold fold fold fold fold fold";grid-template-columns:repeat(6,minmax(0,1fr));padding:4px 6px 8px 28px;position:relative}.sheet .edit:nth-child(n)>.turn{position:absolute;grid-area:auto!important;inset:4px auto auto 0;padding-left:9px}.edit .more{min-height:17px;margin:0}
+.sheet .edit>:is(.when,.do){padding-left:2px!important}.sheet .edit .state{left:-18px}.edit>.r,.edit .r input{text-align:left}.edit .few [data-plan]:empty{display:none}.edit>.pay>small{padding-top:24px}.few{flex-wrap:wrap}.few>small{padding-top:0}.do button{margin:0 6px 6px 0!important}.sheet .edit:nth-child(n)>.fold{padding-top:0}.sheet .edit:nth-child(n)>:is(.cost,.wage,.profit,.fold){padding-right:2px}}
+@media(max-width:640px){.sheet{--cols:22px minmax(0,1.2fr) repeat(2,minmax(0,.5fr)) 102px}.sheet tr:not(.edit)>.pay{display:none}}
 /* The light of a trip and its marks */
 .state{display:inline-flex;align-items:center;gap:8px;color:#8a5a00}.state.ok{color:var(--acc)}
 .state i{flex:none;width:10px;height:10px;border-radius:50%;background:#f5b301;box-shadow:0 0 0 3px #f5b30133,0 0 9px 1px #f5b301}
 .state.ok i{background:#1fae7a;box-shadow:0 0 0 3px #1fae7a33,0 0 9px 1px #1fae7a}
 .no{color:#8a5a00!important}.yes{color:var(--acc)!important}
 :is(.lit,.lit>tr)>td{background:var(--soft)}:is(.lit,.lit>tr)>td:first-child{box-shadow:inset 4px 0 var(--acc)}
-@media(prefers-reduced-motion:no-preference){:is(.flash,.flash>tr)>td{animation:lit .7s 3}}
+@media(prefers-reduced-motion:no-preference){:is(.flash,.flash>tr)>td,.open.flash{animation:lit .7s 3}}
 @keyframes lit{50%{background:#a9dcc9}}
 /* Expenses of a truck. The height does not follow the list, so the window does not jump */
 #costs{width:min(800px,calc(100vw - 32px));height:min(660px,calc(100vh - 32px));max-height:none;overflow:hidden}#costs[open]{display:flex;flex-direction:column;gap:16px}
