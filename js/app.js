@@ -55,7 +55,8 @@ function keep(){
 /* ---------- menu ---------- */
 const NAV=[['route',_('Маршрут'),'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.500"/>'],['trips',_('Журнал'),'<rect x="3.500" y="4" width="17" height="16" rx="2"/><path d="M3.500 9.500h17M3.500 14.700h17M9.500 9.500V20"/>'],['customers',_('Замовники'),'<rect x="3.500" y="7.500" width="17" height="12.500" rx="2"/><path d="M9 7.500V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.500M3.500 12.500h17M12 11.500v2"/>'],['trucks',_('Машини'),'<path d="M2.500 6h11v11h-11zM13.500 10h4l4 3.500V17h-8z"/><circle cx="7" cy="18" r="2"/><circle cx="17.500" cy="18" r="2"/>'],['drivers',_('Водії'),'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>'],['rates',_('Тарифи'),'<path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M5 10h10M15 8l4 3v6.500a1.500 1.500 0 0 0 3 0"/>']];
 $('nav').innerHTML=NAV.map(([k,n,i])=>`<a href="#${k}" title="${n}"><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg><span>${n}</span></a>`).join('');
-let jumping=false,here;const place={}; // here: the open tab, place: how far each one is scrolled
+let jumping=false,point='',here; // point: the field of a trip to look at after a jump
+const place={}; // here: the open tab, place: how far each one is scrolled
 addEventListener('scroll',()=>{place[here]=scrollY},{passive:true});
 function show(){
   // The totals are opened from the rates and have no tab of their own
@@ -65,12 +66,13 @@ function show(){
   if(k==='route')view.resize();if(k==='trips')trips();if(k==='customers')customers.draw();if(k==='rates')drawCopy();if(k==='sums')sums.draw();
   if(other)scrollTo(0,place[k]||0);
   const row=customers.lit.id&&$('v-'+k).querySelector(k==='trips'?'[data-row].lit':'[data-trip].lit');
-  if(row){$('v-'+k).querySelectorAll('.lit').forEach(e=>e.classList.add('flash'));row.scrollIntoView({block:'center'});row.querySelector('[data-firm],[data-show]').focus({preventScroll:true})}
+  const f=point&&row&&row.querySelector(`[data-cell=${point}]`);point='';
+  if(row){if(f)f.classList.add('need');else $('v-'+k).querySelectorAll('.lit').forEach(e=>e.classList.add('flash'));row.scrollIntoView({block:'center'});(f&&!matchMedia('(pointer:coarse)').matches?f:row.querySelector('[data-firm],[data-show]'))?.focus({preventScroll:true})}
 }
 addEventListener('hashchange',show);
 // From the journal to the customer of the trip and back
-function jump(to,id){
-  const t=db.trips.find(x=>x.id===id);if(!t)return;customers.lit.id=id;jumping=true;
+function jump(to,id,cell=''){
+  const t=db.trips.find(x=>x.id===id);if(!t)return;customers.lit.id=id;jumping=true;point=cell;
   if(to==='customers')customers.reveal(t);else{opened=id;if(!shown().includes(t))F.from=F.to=F.driver=F.truck=''}
   location.hash=to;
 }
@@ -583,7 +585,7 @@ function card(t){
 // What the fields tell by their look
 function looks(t){
   const at=k=>body(t.id).querySelector(`[data-cell=${k}]`);
-  at('driver').parentNode.classList.toggle('lack',!t.driver);at('unloadDay').classList.toggle('bad',Number.isNaN(daysOf(t)));at('profit').classList.toggle('loss',t.profit<0);
+  at('driver').parentNode.classList.toggle('lack',!t.driver);at('pay').parentNode.classList.toggle('lack',t.pay==null);at('unloadDay').classList.toggle('bad',Number.isNaN(daysOf(t)));at('profit').classList.toggle('loss',t.profit<0);
 }
 const lines=t=>t.id===opened?card(t):brief(t);
 /* Turns the lines of a trip into fields, one trip at a time, or back. The cursor goes to the field `k`, `pick` opens its list, `keys`: asked from the keyboard */
@@ -813,7 +815,7 @@ function via(lat,lon,at){
   stops().splice(i,0,null);texts.splice(i,0,'');onMap(lat,lon,i);
 }
 view.start({via,click:onMap,drag:(i,lat,lon)=>onMap(lat,lon,i)});
-costs.start({say,keep});sums.start({name:truckName,trips:(from,to)=>{Object.assign(F,{from,to,driver:'',truck:''});location.hash='trips'}});
+costs.start({say,keep});sums.start({name:truckName,open:id=>jump('trips',id,'pay'),trips:(from,to)=>{Object.assign(F,{from,to,driver:'',truck:''});location.hash='trips'}});
 $('toSums').onclick=()=>location.hash='sums';$('s-back').onclick=()=>location.hash='rates';
 customers.start({say,btns,jump,save:()=>{keep();lists();trips()},sum:l=>`${total(l,'pay')} ${unit()}`});
 all();tab('way');show();
