@@ -1,6 +1,6 @@
 // Totals of a month or a year: what is left after diesel, roads, drivers and repairs, by truck, driver and customer
 import{_,lang}from'./lang.js';
-import{$,esc,fmt,dated,today,inDays}from'./util.js';
+import{$,esc,fmt,dated,today,inDays,inTrips}from'./util.js';
 import{db}from'./store.js';
 import{cur,courseOf,unit,un}from'./money.js';
 import{byId}from'./customers.js';
@@ -12,12 +12,12 @@ const money=n=>{const d=cur==='uah'?0:2;return fmt(+n.toFixed(d)||0,d,d).replace
 const AZ=new Intl.Collator('uk',{numeric:true}).compare;
 const costs=()=>db.trucks.flatMap(t=>(t.costs||[]).map(c=>({...c,truck:t.id})));
 /* A trip belongs to the month of its loading, an expense of a truck to the month of its date. Each counts at the rates of its own day.
-   Without the payment the profit of a trip is not known: it adds only its kilometres, its cost is told apart (lost) */
+   Without the payment the profit of a trip is not known: it adds only its kilometres, and a note tells how many there are (blank) */
 function add(l,c=[]){
-  const o={n:l.length,km:0,days:0,litres:0,pay:0,cost:0,fuel:0,extra:0,wage:0,debt:0,wait:0,own:0,blank:0,lost:0};
+  const o={n:l.length,km:0,days:0,litres:0,pay:0,cost:0,fuel:0,extra:0,wage:0,debt:0,wait:0,own:0,blank:0};
   for(const t of l){
     const r=courseOf(t)[cur],m=k=>(t[k]||0)/r;for(const k of['km','days','litres'])o[k]+=t[k]||0;
-    if(t.pay==null){o.blank++;o.lost+=m('cost');continue}
+    if(t.pay==null){o.blank++;continue}
     for(const k of['pay','cost','fuel','extra','wage'])o[k]+=m(k);if(!t.paid&&t.pay){o.debt+=m('pay');o.wait++} // counted in the profit all the same
   }
   for(const x of c)o.own+=x.sum/courseOf(x)[cur];
@@ -50,7 +50,7 @@ export function draw(){
     +kv(_('Рейсів'),fmt(o.n),o.days?inDays(o.days):'')+kv(_('Пробіг'),`${fmt(o.km)} ${_('км')}`,`${fmt(o.litres)} ${_('л')}`)
     +kv(_('Оплата'),m(o.pay))
     +kv(_('Витрати рейсів'),m(o.cost),`${_('солярка')} ${money(o.fuel)}, ${_('інше')} ${money(o.extra)}`)+kv(_('Зарплата водіїв'),m(o.wage))+kv(_('Витрати на машини'),m(o.own),_('ремонти та інше'))+'</dl>'
-    +(o.blank?`<p class="warn">${_('Рейсів без вписаної оплати:')} ${o.blank}. ${_('Їхні витрати сюди не входять:')} ${m(o.lost)}. ${_('Впишіть оплату в журналі.')}</p>`:'')+'</div>'
+    +(o.blank?`<p class="warn">${inTrips(o.blank)} ${_('ще не враховано в прибутку, бо не вписано суму оплати.')} ${_('Впишіть її в журналі, навіть якщо гроші ще не прийшли.')}</p>`:'')+'</div>'
     +table(un(_('За місяцями, грн')),_('Місяць'),months,[N,KM,PAY,COST,WAGE,OWN,NET])
     +table(un(_('За машинами, грн')),_('Машина'),groups(l,truckOf,k=>k[0]==='#'?on.name(db.trucks.find(t=>'#'+t.id===k)):k.slice(1)||_('Без машини'),c,x=>'#'+x.truck),[N,KM,PAY,COST,WAGE,OWN,NET])
     +table(un(_('За водіями, грн')),_('Водій'),groups(l,t=>t.driver||'',k=>k||_('Без водія')),[N,DAYS,KM,PAY,WAGE,PROFIT])

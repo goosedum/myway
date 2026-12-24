@@ -20,6 +20,7 @@ export const dated=s=>/^20\d\d-\d\d-\d\d$/.test(s||'');
 export const dayCount=(a,at,b,bt)=>{if(!dated(a)||!dated(b))return null;const n=(Date.parse(b)-Date.parse(a))/864e5;return n<0||n===0&&at&&bt&&bt<at?NaN:Math.max(n,1)};
 const plural=new Intl.PluralRules(lang==='en'?'en':'uk');
 export const inDays=n=>`${fmt(n,1)} ${{one:_('день'),few:_('дні'),many:_('днів'),other:_('дня')}[plural.select(n)]}`;
+export const inTrips=n=>`${fmt(n)} ${{one:_('рейс'),few:_('рейси')}[plural.select(n)]||_('рейсів')}`;
 const lands=new Intl.DisplayNames([lang],{type:'region'});
 export const land=c=>{try{return lands.of(c)}catch{return c||'?'}};
 export const today=(d=new Date())=>{const p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
