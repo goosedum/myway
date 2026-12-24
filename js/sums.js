@@ -14,11 +14,11 @@ const costs=()=>db.trucks.flatMap(t=>(t.costs||[]).map(c=>({...c,truck:t.id})));
 /* A trip belongs to the month of its loading, an expense of a truck to the month of its date. Each counts at the rates of its own day.
    Without the payment the profit of a trip is not known: it adds only its kilometres, its cost is told apart (lost) */
 function add(l,c=[]){
-  const o={n:l.length,km:0,days:0,litres:0,pay:0,cost:0,fuel:0,extra:0,wage:0,debt:0,own:0,blank:0,lost:0};
+  const o={n:l.length,km:0,days:0,litres:0,pay:0,cost:0,fuel:0,extra:0,wage:0,debt:0,wait:0,own:0,blank:0,lost:0};
   for(const t of l){
     const r=courseOf(t)[cur],m=k=>(t[k]||0)/r;for(const k of['km','days','litres'])o[k]+=t[k]||0;
     if(t.pay==null){o.blank++;o.lost+=m('cost');continue}
-    for(const k of['pay','cost','fuel','extra','wage'])o[k]+=m(k);if(!t.paid)o.debt+=m('pay');
+    for(const k of['pay','cost','fuel','extra','wage'])o[k]+=m(k);if(!t.paid&&t.pay){o.debt+=m('pay');o.wait++} // counted in the profit all the same
   }
   for(const x of c)o.own+=x.sum/courseOf(x)[cur];
   o.profit=o.pay-o.cost-o.wage;o.net=o.profit-o.own;return o;
@@ -46,9 +46,9 @@ export function draw(){
   if(!l.length&&!c.length){$('l-sums').innerHTML=`<div class="none"><p>${_('За цей період немає ні рейсів, ні витрат на машини.')}</p></div>`;return}
   const kv=(n,v,s='')=>`<div><dt>${n}</dt><dd>${v}${s&&`<small>${s}</small>`}</dd></div>`,m=n=>`${money(n)} ${unit()}`;
   const months=by==='year'?[...new Set([...l,...c].map(x=>x.date.slice(0,7)))].sort().map(k=>({month:k,name:monthName(k).replace(/\s\d+$/,''),...add(l.filter(t=>t.date.startsWith(k)),c.filter(x=>x.date.startsWith(k)))})):[];
-  $('l-sums').innerHTML=`<div class="top"><div><p>${_('Чистий прибуток')}</p><p class="big${o.net<0?' loss':''}">${m(o.net)}</p><p class="mut">${_('Після солярки, доріг, зарплати водіїв і витрат на машини.')}</p></div><dl class="kv">`
+  $('l-sums').innerHTML=`<div class="top"><div><p>${_('Чистий прибуток')}</p><p class="big${o.net<0?' loss':''}">${m(o.net)}</p>${o.wait?`<p class="warn">${_('Ще не оплачено:')} ${m(o.debt)}, ${_('рейсів:')} ${o.wait}</p>`:''}<p class="mut">${_('Після солярки, доріг, зарплати водіїв і витрат на машини.')}</p></div><dl class="kv">`
     +kv(_('Рейсів'),fmt(o.n),o.days?inDays(o.days):'')+kv(_('Пробіг'),`${fmt(o.km)} ${_('км')}`,`${fmt(o.litres)} ${_('л')}`)
-    +kv(_('Оплата'),m(o.pay),o.debt?`<span class="warn">${_('не оплачено')} ${m(o.debt)}</span>`:'')
+    +kv(_('Оплата'),m(o.pay))
     +kv(_('Витрати рейсів'),m(o.cost),`${_('солярка')} ${money(o.fuel)}, ${_('інше')} ${money(o.extra)}`)+kv(_('Зарплата водіїв'),m(o.wage))+kv(_('Витрати на машини'),m(o.own),_('ремонти та інше'))+'</dl>'
     +(o.blank?`<p class="warn">${_('Рейсів без вписаної оплати:')} ${o.blank}. ${_('Їхні витрати сюди не входять:')} ${m(o.lost)}. ${_('Впишіть оплату в журналі.')}</p>`:'')+'</div>'
     +table(un(_('За місяцями, грн')),_('Місяць'),months,[N,KM,PAY,COST,WAGE,OWN,NET])

@@ -222,6 +222,7 @@ const EN={
  "Зарплата водіїв": "Drivers' pay",
  "Витрати на машини": "Truck expenses",
  "ремонти та інше": "repairs and other",
+ "Ще не оплачено:": "Not paid yet:",
  "Рейсів без вписаної оплати:": "Trips without a payment entered:",
  "Їхні витрати сюди не входять:": "Their costs are not counted here:",
  "Впишіть оплату в журналі.": "Enter the payment in the journal.",
