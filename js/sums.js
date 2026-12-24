@@ -46,7 +46,7 @@ export function draw(){
   if(!l.length&&!c.length){$('l-sums').innerHTML=`<div class="none"><p>${_('За цей період немає ні рейсів, ні витрат на машини.')}</p></div>`;return}
   const kv=(n,v,s='')=>`<div><dt>${n}</dt><dd>${v}${s&&`<small>${s}</small>`}</dd></div>`,m=n=>`${money(n)} ${unit()}`;
   const months=by==='year'?[...new Set([...l,...c].map(x=>x.date.slice(0,7)))].sort().map(k=>({month:k,name:monthName(k).replace(/\s\d+$/,''),...add(l.filter(t=>t.date.startsWith(k)),c.filter(x=>x.date.startsWith(k)))})):[];
-  $('l-sums').innerHTML=`<div class="top"><div><p>${_('Чистий прибуток')}</p><p class="big${o.net<0?' loss':''}">${m(o.net)}</p>${o.wait?`<p class="warn">${_('Ще не оплачено:')} ${m(o.debt)}, ${_('рейсів:')} ${o.wait}</p>`:''}<p class="mut">${_('Після солярки, доріг, зарплати водіїв і витрат на машини.')}</p></div><dl class="kv">`
+  $('l-sums').innerHTML=`<div class="top"><div><p>${_('Чистий прибуток')}</p><p class="big${o.net<0?' loss':''}">${m(o.net)}</p>${o.wait?`<p class="warn">${_('Ще не оплачено:')} ${m(o.debt)} ${_('за')} ${inTrips(o.wait)}</p>`:''}<p class="mut">${_('Після солярки, доріг, зарплати водіїв і витрат на машини.')}</p></div><dl class="kv">`
     +kv(_('Рейсів'),fmt(o.n),o.days?inDays(o.days):'')+kv(_('Пробіг'),`${fmt(o.km)} ${_('км')}`,`${fmt(o.litres)} ${_('л')}`)
     +kv(_('Оплата'),m(o.pay))
     +kv(_('Витрати рейсів'),m(o.cost),`${_('солярка')} ${money(o.fuel)}, ${_('інше')} ${money(o.extra)}`)+kv(_('Зарплата водіїв'),m(o.wage))+kv(_('Витрати на машини'),m(o.own),_('ремонти та інше'))+'</dl>'

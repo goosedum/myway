@@ -227,6 +227,7 @@ const EN={
  "рейсів": "trips",
  "ще не враховано в прибутку, бо не вписано суму оплати.": "not counted in the profit yet: no payment is typed in.",
  "Впишіть її в журналі, навіть якщо гроші ще не прийшли.": "Enter it in the journal, even if the money has not come yet.",
+ "за": "for",
  "Ще не оплачено:": "Not paid yet:",
  "За місяцями, грн": "By month, UAH",
  "За машинами, грн": "By truck, UAH",
