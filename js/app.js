@@ -11,6 +11,7 @@ import*as customers from'./customers.js';
 import*as costs from'./costs.js';
 import{reshape,stuck}from'./motion.js';
 import*as track from'./gps.js';
+import*as sums from'./sums.js';
 
 const DIM={height:4,length:16.5,axles:5,euro:6};
 const driver=id=>db.drivers.find(d=>d.id===id),truck=id=>db.trucks.find(t=>t.id===id);
@@ -57,10 +58,11 @@ $('nav').innerHTML=NAV.map(([k,n,i])=>`<a href="#${k}" title="${n}"><svg viewBox
 let jumping=false,here;const place={}; // here: the open tab, place: how far each one is scrolled
 addEventListener('scroll',()=>{place[here]=scrollY},{passive:true});
 function show(){
-  const k=NAV.some(n=>n[0]===location.hash.slice(1))?location.hash.slice(1):'route',other=here&&here!==k;here=k;
-  for(const[n]of NAV){$('v-'+n).hidden=n!==k;const a=document.querySelector(`nav [href="#${n}"]`);n===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
+  // The totals are opened from the rates and have no tab of their own
+  const h=location.hash.slice(1),k=h==='sums'||NAV.some(n=>n[0]===h)?h:'route',other=here&&here!==k,tabs=k==='sums'?'rates':k;here=k;$('v-sums').hidden=k!=='sums';
+  for(const[n]of NAV){$('v-'+n).hidden=n!==k;const a=document.querySelector(`nav [href="#${n}"]`);n===tabs?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
   if(!jumping)customers.lit.id='';jumping=false; // a trip stays highlighted until the user goes to another tab
-  if(k==='route')view.resize();if(k==='trips')trips();if(k==='customers')customers.draw();if(k==='rates')drawCopy();
+  if(k==='route')view.resize();if(k==='trips')trips();if(k==='customers')customers.draw();if(k==='rates')drawCopy();if(k==='sums')sums.draw();
   if(other)scrollTo(0,place[k]||0);
   const row=customers.lit.id&&$('v-'+k).querySelector(k==='trips'?'[data-row].lit':'[data-trip].lit');
   if(row){$('v-'+k).querySelectorAll('.lit').forEach(e=>e.classList.add('flash'));row.scrollIntoView({block:'center'});row.querySelector('[data-firm],[data-show]').focus({preventScroll:true})}
@@ -802,7 +804,7 @@ function units(){
 }
 $('cur').onclick=e=>{const b=e.target.closest('button');if(!b||b.value===cur)return;setCur(b.value);all();if(found.length){about();view.say(popup())}};
 // The lists of drivers and trucks are also used in the journal
-function all(){units();lists();trips();rates();fill()}
+function all(){units();lists();trips();rates();fill();sums.draw()}
 // The route line was dragged from the point `at`: add a stop between the right neighbours
 function via(lat,lon,at){
   const v=variant();if(!v)return;if(stops().length>9||!stops().every(Boolean))return say(_('Більше зупинок додати не можна.'));
@@ -811,13 +813,15 @@ function via(lat,lon,at){
   stops().splice(i,0,null);texts.splice(i,0,'');onMap(lat,lon,i);
 }
 view.start({via,click:onMap,drag:(i,lat,lon)=>onMap(lat,lon,i)});
-costs.start({say,keep});customers.start({say,btns,jump,save:()=>{keep();lists();trips()},sum:l=>`${total(l,'pay')} ${unit()}`});
+costs.start({say,keep});sums.start({name:truckName,trips:(from,to)=>{Object.assign(F,{from,to,driver:'',truck:''});location.hash='trips'}});
+$('toSums').onclick=()=>location.hash='sums';$('s-back').onclick=()=>location.hash='rates';
+customers.start({say,btns,jump,save:()=>{keep();lists();trips()},sum:l=>`${total(l,'pay')} ${unit()}`});
 all();tab('way');show();
 if(broken)keep();else $('saved').textContent=_('Усе зберігається саме');
 // Trips and expenses saved before a currency was added get its rate of today once, and keep it
 let rated=false;
 function dayRates(){let add=false;if(rated)for(const t of[...db.trips,...db.trucks.flatMap(t=>t.costs||[])])for(const[c,r]of[['eur',eur()],['usd',usd()]])if(!t[c]){t[c]=r;add=true}return add}
-fresh().then(ok=>{rated=true;const add=dayRates();if(add)keep();if(ok&&autoPrice())setPrice(db.calc.fuel.cc);if(ok||add){units();rates();trips();fill();if(found.length)about()}});
+fresh().then(ok=>{rated=true;const add=dayRates();if(add)keep();if(ok&&autoPrice())setPrice(db.calc.fuel.cc);if(ok||add){units();rates();trips();fill();sums.draw();if(found.length)about()}});
 backup.start(drawCopy);track.start(drawGps);
 onOutside(()=>{if(dayRates())keep();texts=stops().map(s=>s?.label||'');all()});
 rename(stops()).then(ok=>{if(ok){texts=stops().map((s,i)=>s?.label||texts[i]);keep();drawStops()}if(stops().every(Boolean)&&!found.length&&!busy)build(true)});

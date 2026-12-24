@@ -79,7 +79,11 @@
   <section id="v-customers" class="page" hidden><header><h1>Замовники</h1><button class="main" data-add="customers">Додати замовника</button></header><div class="card" id="l-customers"></div></section>
   <section id="v-trucks" class="page" hidden><header><h1>Машини</h1><button class="main" data-add="trucks">Додати машину</button></header><div class="card" id="l-trucks"></div><div class="card" id="l-gps"></div></section>
   <section id="v-drivers" class="page" hidden><header><h1>Водії</h1><button class="main" data-add="drivers">Додати водія</button></header><div class="card" id="l-drivers"></div></section>
-  <section id="v-rates" class="page" hidden><header><h1>Тарифи</h1></header><div class="card" id="l-rates"></div></section>
+  <section id="v-rates" class="page" hidden><header><h1>Тарифи</h1><button type="button" class="main" id="toSums">Підсумки за місяць і рік</button></header><div class="card" id="l-rates"></div></section>
+  <section id="v-sums" class="page" hidden><header><h1>Підсумки</h1><div id="s-bar">
+    <fieldset class="seg" id="s-by"><legend class="sr">Період</legend><label><input type="radio" name="s-by" value="month"><span>Місяць</span></label><label><input type="radio" name="s-by" value="year"><span>Рік</span></label></fieldset>
+    <div id="s-step"><button type="button" id="s-prev" aria-label="Попередній період">←</button><b id="s-at" aria-live="polite"></b><button type="button" id="s-next" aria-label="Наступний період">→</button></div>
+    <button type="button" id="s-trips">Рейси в журналі</button><button type="button" id="s-back">До тарифів</button></div></header><div class="card" id="l-sums"></div></section>
 </main>
 <dialog id="dlg" aria-labelledby="dlgT"><form id="form" novalidate><h2 id="dlgT"></h2><div id="fields" class="g2"></div><p id="ferr" role="alert"></p><div class="act"><button type="button" id="cancel">Скасувати</button><button class="main">Зберегти</button></div></form></dialog>
 <dialog id="costs" aria-labelledby="costsT">
