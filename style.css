@@ -170,6 +170,7 @@ nav{position:relative;z-index:1;display:flex;flex:1 0 auto;gap:0;height:44px}nav
 /* Phones: the tabs have a line of their own, the line above them, 34px and a gap of 4px, scrolls away and comes back for the keyboard. The logo leads where the first tab does, so it gives way to the note */
 @media(max-width:639px){aside{flex-flow:wrap;top:-38px;padding-top:4px;font-size:clamp(10.5px,3.05vw,12.5px);line-height:16px}aside:has(:is(.logo,#sw button,#copy .link):focus-visible){top:0}nav{order:3;flex-basis:100%;margin-inline:-4px}nav a{padding:0;font-size:min(3.3vw,13px)}}
 @media(max-width:359px),(min-width:640px) and (max-width:699px){.logo{display:none}}
+@media(max-width:639px){#days thead{display:none}#days tr{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px solid var(--line)}#days tr:last-child{border:0}#days td{border:0;padding:10px 14px 0}#days td+td{padding:0 14px 10px;color:var(--mut);font-size:14px}#days td:last-child{grid-area:1/2/3;padding:10px 14px}}
 /* The narrowest phones: three currencies leave the note as much room as it needs for its two lines */
 @media(max-width:380px){#sw{gap:4px}#sw button{width:27px;border-inline-width:1px;font-size:12px}}
 .tip{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#e3e8e6;color:#3f4d48;font:700 11px/1 Manrope,sans-serif;cursor:help;vertical-align:1px}

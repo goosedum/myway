@@ -12,8 +12,8 @@ function recount(t){
     x.days--;if(auto){x.wage-=k.day;if(x.profit!=null)x.profit+=k.day}
   }
 }
-export function normal(d){
-  d.trips??=[];d.customers??=[];d.set??={};d.set.eur??='';d.set.usd??='';d.set.rates??={};delete d.set.hideTolls;d.set.wagePct??='';d.set.wageDay??='';
+export function normal(d){ // days: the copies of earlier days in the file of the copy, they are not a part of the data
+  d.trips??=[];d.customers??=[];d.set??={};d.set.eur??='';d.set.usd??='';d.set.rates??={};delete d.set.hideTolls;delete d.days;d.set.wagePct??='';d.set.wageDay??='';
   d.calc={...blank(),...d.calc};
   if(!Array.isArray(d.calc.stops)||d.calc.stops.length<2)d.calc.stops=[null,null];
   d.trips.forEach(recount);

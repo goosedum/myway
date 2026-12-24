@@ -60,7 +60,7 @@ function show(){
   const k=NAV.some(n=>n[0]===location.hash.slice(1))?location.hash.slice(1):'route',other=here&&here!==k;here=k;
   for(const[n]of NAV){$('v-'+n).hidden=n!==k;const a=document.querySelector(`nav [href="#${n}"]`);n===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
   if(!jumping)customers.lit.id='';jumping=false; // a trip stays highlighted until the user goes to another tab
-  if(k==='route')view.resize();if(k==='trips')trips();if(k==='customers')customers.draw();
+  if(k==='route')view.resize();if(k==='trips')trips();if(k==='customers')customers.draw();if(k==='rates')drawCopy();
   if(other)scrollTo(0,place[k]||0);
   const row=customers.lit.id&&$('v-'+k).querySelector(k==='trips'?'[data-row].lit':'[data-trip].lit');
   if(row){$('v-'+k).querySelectorAll('.lit').forEach(e=>e.classList.add('flash'));row.scrollIntoView({block:'center'});row.querySelector('[data-firm],[data-show]').focus({preventScroll:true})}
@@ -724,7 +724,8 @@ function ratesPage(){
   <div class="scroll"><table><thead><tr><th>${_('Країна')}</th><th class="r">${_('Євро за літр')}</th><th class="r">${_('Доларів за літр')}</th><th class="r">${_('Грн за літр')}</th><th></th></tr></thead><tbody>${Object.keys(FUEL).map(c=>`<tr><td>${esc(land(c))}</td><td class="r">${fmt(FUEL[c].eur||FUEL[c].uah/eur(),3)}</td><td class="r">${fmt(price(c)/usd(),3)}</td><td class="r">${fmt(price(c),2)}</td><td class="r"><button data-fuel="${c}">${_('Взяти в розрахунок')}</button></td></tr>`).join('')}</tbody></table></div>
   <div class="set"><h2>${_('Плата за дороги, євро за км')}</h2><p class="mut">${_('Орієнтовні ставки для Євро 5–6, 40 т, 5 осей, зібрані 22.12.2026. Впишіть свої, якщо знаєте точніші. Порожнє поле означає ставку програми.')}</p></div>
   <div class="scroll"><table><thead><tr><th>${_('Країна')}</th><th>${_('Автомагістралі')}</th><th>${_('Інші платні дороги')}</th></tr></thead><tbody>${Object.entries(RULES).filter(([,r])=>!r.pass).map(([c,r])=>`<tr><td>${esc(land(c))}</td>${['','2'].map(x=>`<td><input data-rate="${c+x}" aria-label="${esc(land(c))}" inputmode="decimal" placeholder="${dot(x?r.other??r.main:r.main)}" value="${esc(db.set.rates[c+x])}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
-  <div class="set" id="copySet"><h2>${_('Копія даних')}</h2><p class="mut">${_("Рейси, замовники, машини й водії зберігаються лише в цьому браузері. Якщо його очистити, вони зникнуть, тому тримайте копію у файлі. З нього ж дані переносяться на інший комп'ютер.")}</p><p id="copyInfo"></p><p><button id="auto"></button> <button id="out">${_('Завантажити копію')}</button> <button id="in">${_('Відновити з файлу')}</button><input id="file" type="file" accept=".json" hidden></p></div>`;
+  <div class="set" id="copySet"><h2>${_('Копія даних')}</h2><p class="mut">${_("Рейси, замовники, машини й водії зберігаються лише в цьому браузері. Якщо його очистити, вони зникнуть, тому тримайте копію у файлі. З нього ж дані переносяться на інший комп'ютер.")}</p><p id="copyInfo"></p><p><button id="auto"></button> <button id="out">${_('Завантажити копію')}</button> <button id="in">${_('Відновити з файлу')}</button><input id="file" type="file" accept=".json" hidden></p></div>
+  <div class="set"><h2>${_('Копії за днями')}</h2><p class="mut">${_('Такими були дані наприкінці дня. Програма сама зберігає копії за останні 7 днів, коли ви щось змінювали: у цьому браузері й у файлі копії.')}</p></div><div class="scroll" id="days"></div>`;
 }
 function rates(){$('l-rates').innerHTML=ratesPage();drawCopy()}
 $('l-rates').addEventListener('input',e=>{
@@ -743,16 +744,17 @@ $('l-rates').addEventListener('click',e=>{
   if(b.dataset.fuel){db.calc.price=fuelOf(b.dataset.fuel);keep();fill();say(`${_('Ціна солярки:')} ${field(db.calc.price)} ${un(_('грн за літр ('))}${land(b.dataset.fuel)}).`)}
   if(b.id==='out')download();if(b.id==='auto')copyDo(backup.copy.state==='on'?'stop':backup.copy.state==='ask'?'resume':'choose');
   if(b.id==='in')$('file').click();
+  if(b.dataset.day){const e=backup.past().find(x=>x.at===+b.dataset.day);if(e)restore(structuredClone(e.data))}
 });
 $('l-rates').addEventListener('change',async e=>{
   if(e.target.id!=='file')return;const f=e.target.files[0];e.target.value='';if(!f)return;
   let d;try{d=JSON.parse(await f.text())}catch{}
   if(!valid(d))return say(_('Цей файл не схожий на дані MyWay. Нічого не змінено.'));
-  restore(d);
+  const back=backup.hold();backup.adopt(d);restore(d,back);
 });
-function restore(d){
+function restore(d,back){
   const old=structuredClone({...db}),put=x=>{replace(x);dayRates();texts=stops().map(s=>s?.label||'');if(!stops()[0]&&db.calc.from){texts[0]=db.calc.from;texts[1]=db.calc.to||''}changed();all()};
-  put(d);say(`${_('Дані відновлено. Рейсів:')} ${db.trips.length}.`,()=>put(old));
+  backup.keepNow();put(d);say(`${_('Дані відновлено. Рейсів:')} ${db.trips.length}.`,()=>{back?.();put(old)});
 }
 
 /* ---------- copy of the data ---------- */
@@ -773,6 +775,13 @@ function drawCopy(){
   if(!$('copyInfo'))return;
   $('copyInfo').innerHTML=!backup.able?_('Цей браузер не вміє писати копію сам. Програма нагадуватиме завантажити її раз на тиждень. Автоматична копія працює в Chrome і Edge.'):state==='on'?`${_('Копія оновлюється сама після кожної зміни у файлі')} <b>${esc(name)}</b>. ${esc(t)}.`:state==='off'?_("Увімкніть автокопію й виберіть, де тримати файл. Далі програма оновлюватиме його сама. Найнадійніше місце: папка iCloud Drive, тоді копія лишиться, навіть якщо зламається комп'ютер."):esc(t);
   $('auto').hidden=!backup.able||state==='other'||backup.empty()&&state!=='on';$('auto').textContent=DO[state==='on'?'stop':state==='ask'?'resume':'choose'];$('auto').className=state==='on'?'':'main';$('out').disabled=backup.empty();
+  // Drawn only when something is new, or a click could fall between two drawings
+  const h=daysTable();if($('days').drawn!==h){$('days').innerHTML=h;$('days').drawn=h}
+}
+function daysTable(){
+  const l=backup.past(),n=(t,x)=>x?.length?[`<span class="nw">${t} ${x.length}</span>`]:[];
+  if(!l.length)return`<div class="none"><p>${backup.empty()?_('Копій ще немає.'):_("Копія за сьогодні з'явиться тут завтра.")}</p></div>`;
+  return`<table><thead><tr><th>${_('Дата')}</th><th>${_('Вміст')}</th><th></th></tr></thead><tbody>${l.map(({day,at,data:d,kept})=>`<tr><td><span class="nw">${dmy(day)}, ${new Date(at).toTimeString().slice(0,5)}</span>${kept?`<br><small class="mut">${_('перед заміною даних')}</small>`:''}</td><td>${[...n(_('рейсів:'),d.trips),...n(_('машин:'),d.trucks),...n(_('водіїв:'),d.drivers),...n(_('замовників:'),d.customers)].join(', ')}</td><td class="r"><button data-day="${at}">${_('Відновити')}</button></td></tr>`).join('')}</tbody></table>`;
 }
 async function copyDo(k){
   try{

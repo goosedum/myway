@@ -31,7 +31,7 @@
 
 ## Where your data is kept
 
-Only in your browser, saved automatically after every change. There is no server and no sign-up, and your trips never reach this repository. Clearing the site's data in the browser deletes them, so keep a copy in a file: in Chrome and Edge the program can rewrite the chosen file after every change, in other browsers it reminds you to download one. The copy is set up in the Rates section, and the same file moves the data to another computer.
+Only in your browser, saved automatically after every change. There is no server and no sign-up, and your trips never reach this repository. Clearing the site's data in the browser deletes them, so keep a copy in a file: in Chrome and Edge the program can rewrite the chosen file after every change, in other browsers it reminds you to download one. The copy is set up in the Rates section, and the same file moves the data to another computer. Next to it are copies by day: the data as they were at the end of the last seven days with changes, each restored with one click. They are kept in the browser and in the file of the copy.
 
 GPS is off until you connect it on the Trucks page. You sign in on the site of your own GPS service, and MyWay gets a key for watching only the trackers of that account. The key and the positions stay in this browser, the key is not in the copy either.
 
